@@ -1,0 +1,1830 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Nadal XMAS</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #F5F5F7;
+            transition: background-color 1.2s ease;
+        }
+
+        /* Canvas de fons amb minicercles reactius a l'ona */
+        #bgDotsCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Elements 3D escampats */
+        .scattered-item {
+            position: absolute;
+            z-index: 2;
+            touch-action: none;
+            cursor: grab;
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+            will-change: transform, left, top;
+        }
+
+        .scattered-item.dragging {
+            cursor: grabbing;
+            transition: none !important;
+            z-index: 999 !important;
+        }
+
+        .scattered-item.is-bought .item-card-inner {
+            opacity: 0.45;
+            filter: grayscale(0.65);
+        }
+
+        .item-card-inner {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(
+                145deg,
+                rgba(255, 255, 255, 0.72) 0%,
+                rgba(255, 255, 255, 0.34) 48%,
+                rgba(255, 255, 255, 0.56) 100%
+            );
+            backdrop-filter: blur(28px) saturate(190%) contrast(106%);
+            -webkit-backdrop-filter: blur(28px) saturate(190%) contrast(106%);
+            border: 1px solid rgba(255, 255, 255, 0.75);
+            box-shadow:
+                0 18px 40px -10px rgba(15, 23, 42, 0.14),
+                0 6px 16px -4px rgba(15, 23, 42, 0.06),
+                inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
+                inset 0 -1.5px 2px rgba(255, 255, 255, 0.45),
+                inset 1.5px 0 2px rgba(255, 255, 255, 0.65);
+            border-radius: 28px;
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.25s ease;
+        }
+
+        /* Capa de refracció i reflex superior tipus Liquid Glass */
+        .item-card-inner::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background:
+                radial-gradient(120% 85% at 15% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.18) 45%, transparent 72%),
+                linear-gradient(125deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.22) 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Vora interior refractada per simular gruix de vidre */
+        .item-card-inner::after {
+            content: "";
+            position: absolute;
+            inset: 1px;
+            border-radius: 27px;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.35);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .item-card-inner > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        .scattered-item:hover .item-card-inner {
+            transform: translateY(-3px);
+            background: linear-gradient(
+                145deg,
+                rgba(255, 255, 255, 0.8) 0%,
+                rgba(255, 255, 255, 0.42) 48%,
+                rgba(255, 255, 255, 0.64) 100%
+            );
+            box-shadow:
+                0 24px 48px -12px rgba(15, 23, 42, 0.18),
+                0 8px 20px -4px rgba(15, 23, 42, 0.08),
+                inset 0 1.5px 1.5px rgba(255, 255, 255, 1),
+                inset 0 -1.5px 2px rgba(255, 255, 255, 0.55),
+                inset 1.5px 0 2px rgba(255, 255, 255, 0.75);
+        }
+
+        .scattered-item:hover .item-card-inner {
+            transform: translateY(-3px);
+            box-shadow: 
+                0 22px 44px -10px rgba(0, 0, 0, 0.13),
+                0 6px 16px -3px rgba(0, 0, 0, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 1);
+        }
+
+        .scattered-item.dragging .item-card-inner {
+            transform: scale(1.07) rotate(3deg);
+            box-shadow: 
+                0 30px 54px -12px rgba(0, 0, 0, 0.18),
+                0 10px 22px -5px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Vidre esmerilat estil Apple/iOS */
+        .ios-glass {
+            background: rgba(255, 255, 255, 0.84);
+            backdrop-filter: blur(26px);
+            -webkit-backdrop-filter: blur(26px);
+            border: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 20px 50px -12px rgba(0, 0, 0, 0.12), 0 4px 16px rgba(0, 0, 0, 0.04);
+        }
+
+        /* Bottom Sheet 56vh -> 93vh amb física spring */
+        .bottom-sheet-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.32s ease;
+        }
+        .bottom-sheet-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .bottom-sheet-panel {
+            height: 56vh;
+            height: 56dvh;
+            max-height: none;
+            border-top-left-radius: 28px;
+            border-top-right-radius: 28px;
+            transform: translateY(105%);
+            transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), height 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform, height;
+        }
+        .bottom-sheet-panel.expanded {
+            height: 93vh;
+            height: 93dvh;
+        }
+        .bottom-sheet-backdrop.open .bottom-sheet-panel {
+            transform: translateY(0%);
+        }
+
+        /* Bloqueja el scroll intern fins que el sheet estigui completament expandit */
+        .sheet-scroll-area {
+            overflow-y: hidden;
+            touch-action: none;
+        }
+        .bottom-sheet-panel.expanded .sheet-scroll-area {
+            overflow-y: auto;
+            touch-action: pan-y;
+        }
+
+        /* Scrollbar net */
+        .clean-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .clean-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .clean-scroll::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.12);
+            border-radius: 99px;
+        }
+
+        /* Animació dau en clicar */
+        @keyframes diceRoll {
+            0% { transform: rotate(0deg) scale(1); }
+            35% { transform: rotate(-22deg) scale(1.14); }
+            70% { transform: rotate(18deg) scale(0.95); }
+            100% { transform: rotate(0deg) scale(1); }
+        }
+        .dice-animating {
+            animation: diceRoll 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+    </style>
+</head>
+<body class="text-[#111111] antialiased selection:bg-black selection:text-white">
+
+    <!-- Fons animat de minicercles amb ona -->
+    <canvas id="bgDotsCanvas" aria-hidden="true"></canvas>
+
+    <!-- Capçalera superior minimalista -->
+    <header class="fixed top-0 left-0 right-0 z-30 px-5 pt-5 sm:px-8 sm:pt-7 flex items-center justify-between pointer-events-none">
+        <div class="flex items-center gap-3 pointer-events-auto">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111]">Nadal XMAS</h1>
+            <span id="counterPill" class="ios-glass px-3 py-1 rounded-full text-xs font-bold tracking-tight text-neutral-700">
+                0 / 7
+            </span>
+        </div>
+    </header>
+
+    <!-- Llenç principal interactiu -->
+    <main id="canvasArea" class="relative w-full h-full overflow-hidden"></main>
+
+    <!-- Botons flotants inferiors (Dau + Llista) -->
+    <div class="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-30 flex items-center gap-2.5">
+        <button id="scatterBtn" aria-label="Escampar" class="ios-glass w-12 h-12 rounded-full flex items-center justify-center text-[#111111] hover:scale-105 active:scale-95 transition-transform">
+            <i id="diceIcon" data-lucide="dices" class="w-5 h-5 stroke-[2.2]"></i>
+        </button>
+
+        <button id="menuBtn" class="ios-glass h-12 px-5 rounded-full flex items-center gap-2.5 text-sm font-semibold text-[#111111] hover:scale-105 active:scale-95 transition-transform">
+            <i data-lucide="list-checks" class="w-5 h-5 stroke-[2.2]"></i>
+            <span>Llista</span>
+        </button>
+    </div>
+
+    <!-- BOTTOM SHEET DEL PRODUCTE -->
+    <div id="productSheetBackdrop" class="bottom-sheet-backdrop fixed inset-0 z-50 bg-black/25 backdrop-blur-[3px] flex items-end justify-center">
+        <div id="productSheetPanel" class="bottom-sheet-panel relative w-full max-w-[540px] bg-white/95 backdrop-blur-2xl border-t border-x border-white shadow-[0_-20px_60px_-15px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden">
+            
+            <!-- Capçalera fixa amb tirador gris, títol ocult fins a fer scroll i fade potent -->
+            <div id="sheetDragZone" class="relative z-20 pt-3 pb-2.5 px-6 shrink-0 cursor-grab active:cursor-grabbing bg-white">
+                <div class="w-10 h-1.5 rounded-full bg-neutral-300 mx-auto mb-2"></div>
+                <div class="h-5 flex items-center justify-center">
+                    <h2 id="productSheetHeaderTitle" class="text-[15px] font-bold tracking-tight text-[#111111] text-center truncate px-4 opacity-0 translate-y-1 transition-all duration-200 pointer-events-none"></h2>
+                </div>
+                <div class="pointer-events-none absolute left-0 right-0 -bottom-11 h-11 bg-gradient-to-b from-white via-white/90 to-transparent"></div>
+            </div>
+
+            <!-- Contingut intern amb scroll fluid -->
+            <div id="sheetScrollContent" class="sheet-scroll-area flex-1 min-h-0 overscroll-contain clean-scroll px-6 pb-10 pt-3"></div>
+        </div>
+    </div>
+
+    <!-- BOTTOM SHEET DE LA LLISTA GENERAL -->
+    <div id="listSheetBackdrop" class="bottom-sheet-backdrop fixed inset-0 z-50 bg-black/25 backdrop-blur-[3px] flex items-end justify-center">
+        <div id="listSheetPanel" class="bottom-sheet-panel relative w-full max-w-[540px] bg-white/95 backdrop-blur-2xl border-t border-x border-white shadow-[0_-20px_60px_-15px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden">
+            
+            <!-- Capçalera fixa amb tirador gris, títol ocult fins a fer scroll i fade potent -->
+            <div id="listDragZone" class="relative z-20 pt-3 pb-2.5 px-6 shrink-0 cursor-grab active:cursor-grabbing bg-white">
+                <div class="w-10 h-1.5 rounded-full bg-neutral-300 mx-auto mb-2"></div>
+                <div class="h-5 flex items-center justify-center">
+                    <div id="listSheetHeaderTitle" class="flex items-center justify-center gap-2 opacity-0 translate-y-1 transition-all duration-200 pointer-events-none">
+                        <h2 class="text-[15px] font-bold tracking-tight text-[#111111]">Nadal XMAS</h2>
+                        <span id="listCounter" class="px-2 py-0.5 rounded-full bg-black/[0.06] text-[11px] font-bold text-neutral-600">0 / 7</span>
+                    </div>
+                </div>
+                <div class="pointer-events-none absolute left-0 right-0 -bottom-11 h-11 bg-gradient-to-b from-white via-white/90 to-transparent"></div>
+            </div>
+
+            <!-- Llista de productes -->
+            <div id="listScrollContent" class="sheet-scroll-area flex-1 min-h-0 overscroll-contain clean-scroll px-6 pb-10 pt-3">
+                <div class="flex items-center justify-between mb-3.5 px-1">
+                    <h3 class="text-2xl font-extrabold tracking-tight text-[#111111]">Nadal XMAS</h3>
+                    <span id="listInlineCounter" class="px-2.5 py-1 rounded-full bg-black/[0.06] text-xs font-bold text-neutral-600">0 / 7</span>
+                </div>
+                <div id="listContainer" class="flex flex-col gap-2.5"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================================================
+           DADES DELS 7 REGALS (EDITA AQUÍ PREUS, ESPECIFICACIONS, ICONES I ENLLAÇOS)
+           ============================================================================ */
+        const PRODUCTS_DATA = [
+            {
+                id: 'auriculars',
+                title: 'Auriculars',
+                shortTitle: 'Auriculars',
+                badge: 'Àudio · Sense fils',
+                accentBg: 'bg-zinc-100',
+                accentText: 'text-zinc-800',
+                hasPrice: true,
+                price: '129,00 €',
+                priceNote: 'Preu orientatiu · Recerca recomanada 90–160 €',
+                description: 'Auriculars circumaurals sense fils (over-ear) dissenyats per a llargues sessions d’escolta diària amb música, podcasts, vídeos i trucades sense fatiga auditiva ni pressió molesta a les orelles. Busco un equilibri molt sòlid entre cancel·lació activa de soroll (ANC) efectiva per a entorns urbans, transport públic, desplaçaments o espais compartits, un mode transparència natural i net per escoltar l’entorn o mantenir converses ràpides sense treure’ls, una autonomia real elevada amb càrrega ràpida per USB-C i un disseny discret, sobri i resistent. És important que el pes estigui ben repartit, que els coixinets no acumulin calor excessiva ni suin fàcilment, que els controls físics o tàctils responguin bé sense activacions accidentals i que la connexió multipunt funcioni sense retards molestos en canviar entre ordinador, mòbil o tauleta.',
+                specs: [
+                    { label: 'Tipus de construcció', value: 'Circumaurals (Over-ear) tancats amb aïllament passiu i actiu' },
+                    { label: 'Cancel·lació activa (ANC)', value: 'ANC híbrida ajustable / adaptativa amb reducció de greus constants i soroll de fons' },
+                    { label: 'Mode ambient', value: 'Mode transparència / conversa ràpida natural sense treure els auriculars' },
+                    { label: 'Autonomia estimada', value: 'Mínim 35–40 hores amb ANC activat; càrrega ràpida per USB-C (i opcionalment suport per àudio USB/cable)' },
+                    { label: 'Connectivitat i còdecs', value: 'Bluetooth 5.3+ amb multipunt (2 dispositius simultanis), bona estabilitat i baixa latència en vídeo' },
+                    { label: 'Microfons i trucades', value: 'Matriu de micròfons amb filtratge de soroll ambiental, vent i trànsit per a veu intel·ligible' },
+                    { label: 'Ergonomia i pes', value: 'Pes contingut (~230–280 g), diadema encoixinada i coixinets tous i recanviables' },
+                    { label: 'Controls i app', value: 'Botons o gestos intuïtius, sense falsos tocs, amb app opcional per a equalització i actualitzacions' },
+                    { label: 'Estètica i materials', value: 'Acabat mat discret (negre, grafit, plata o beix neutre), sense brillantors excessives ni elements fràgils' },
+                    { label: 'Criteris de recerca per a l’agent', value: 'Comparar relació qualitat-preu, durabilitat de frontisses/diadema/coixinets, fiabilitat del multipunt, qualitat de micròfon en exterior i anàlisis tècniques independents recents' },
+                    { label: 'Model / referència exacta', value: 'A completar' },
+                    { label: 'Color preferit', value: 'A completar' },
+                    { label: 'Pressupost màxim', value: 'A completar' },
+                    { label: 'Notes addicionals', value: 'A completar' }
+                ],
+                stores: [
+                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
+                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                ],
+                svg: `
+                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(0,0,0,0.18)]" fill="none">
+                    <defs>
+                        <linearGradient id="hpBand" x1="25" y1="15" x2="115" y2="85" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#52525B"/>
+                            <stop offset="45%" stop-color="#27272A"/>
+                            <stop offset="100%" stop-color="#09090B"/>
+                        </linearGradient>
+                        <radialGradient id="hpCupShell" cx="35%" cy="30%" r="70%">
+                            <stop offset="0%" stop-color="#71717A"/>
+                            <stop offset="55%" stop-color="#27272A"/>
+                            <stop offset="100%" stop-color="#09090B"/>
+                        </radialGradient>
+                        <linearGradient id="hpCushion" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#3F3F46"/>
+                            <stop offset="100%" stop-color="#111113"/>
+                        </linearGradient>
+                        <linearGradient id="hpSteel" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#FFFFFF"/>
+                            <stop offset="50%" stop-color="#D4D4D8"/>
+                            <stop offset="100%" stop-color="#71717A"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="70" cy="124" rx="44" ry="8" fill="#000" fill-opacity="0.12"/>
+                    <!-- Diadema exterior i encoixinat interior -->
+                    <path d="M33 74 C30 28, 110 28, 107 74" stroke="url(#hpBand)" stroke-width="12" stroke-linecap="round"/>
+                    <path d="M36 69 C35 33, 105 33, 104 69" stroke="#71717A" stroke-width="1.5" stroke-opacity="0.5" stroke-linecap="round"/>
+                    <path d="M44 52 C52 36, 88 36, 96 52" stroke="#18181B" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Frontisses metàl·liques articulades -->
+                    <rect x="29" y="62" width="7" height="20" rx="3.5" fill="url(#hpSteel)" transform="rotate(-10 29 62)"/>
+                    <rect x="104" y="62" width="7" height="20" rx="3.5" fill="url(#hpSteel)" transform="rotate(10 104 62)"/>
+                    <!-- Auricular esquerre 3D -->
+                    <g transform="rotate(-8 42 92)">
+                        <rect x="24" y="68" width="32" height="48" rx="16" fill="url(#hpCupShell)"/>
+                        <rect x="28" y="72" width="24" height="40" rx="12" stroke="#A1A1AA" stroke-width="1" stroke-opacity="0.45"/>
+                        <circle cx="38" cy="92" r="4" fill="#18181B" stroke="#52525B" stroke-width="1"/>
+                        <rect x="47" y="70" width="13" height="44" rx="6.5" fill="url(#hpCushion)"/>
+                        <path d="M51 74 L51 110" stroke="#52525B" stroke-width="1" stroke-opacity="0.5"/>
+                    </g>
+                    <!-- Auricular dret 3D -->
+                    <g transform="rotate(8 98 92)">
+                        <rect x="84" y="68" width="32" height="48" rx="16" fill="url(#hpCupShell)"/>
+                        <rect x="88" y="72" width="24" height="40" rx="12" stroke="#A1A1AA" stroke-width="1" stroke-opacity="0.45"/>
+                        <circle cx="102" cy="92" r="4" fill="#18181B" stroke="#52525B" stroke-width="1"/>
+                        <rect x="80" y="70" width="13" height="44" rx="6.5" fill="url(#hpCushion)"/>
+                        <path d="M89 74 L89 110" stroke="#52525B" stroke-width="1" stroke-opacity="0.5"/>
+                    </g>
+                </svg>`
+            },
+            {
+                id: 'roba',
+                title: 'Roba',
+                shortTitle: 'Roba',
+                badge: 'Bàsics · Estil net',
+                accentBg: 'bg-sky-50',
+                accentText: 'text-sky-700',
+                hasPrice: true,
+                price: '59,95 €',
+                priceNote: 'Pressupost orientatiu · Recerca recomanada 35–85 €',
+                description: 'Peça de roba d’ús quotidià enfocada a aportar calidesa, comoditat i presència neta: una dessuadora de cotó d’alt gramatge sense caputxa o amb caputxa ben estructurada que no quedi flàccida, o bé un jersei de punt suau, càlid i resistent. La prioritat absoluta és la qualitat del teixit (que no faci boles o pilling ràpidament, no perdi l’estructura ni s’encongeixi massa després de rentar-lo, i tingui un tacte agradable tant per dins com per fora), un patró afavoridor de tall regular o relaxed sense ser excessiu i una paleta de colors neutres i sobris fàcils de combinar cada setmana.',
+                specs: [
+                    { label: 'Tipologia de peça', value: 'Dessuadora de cotó gruixut (amb o sense caputxa) o jersei de punt fi/mitjà ben acabat' },
+                    { label: 'Composició i gramatge', value: 'Predomini de cotó d’alt gramatge (idealment ≥ 350–450 g/m²) i bon tacte interior i exterior' },
+                    { label: 'Tall i caient', value: 'Regular Fit o Relaxed Fit estructurat, amb coll, punys i cintura elàstics ferms que no es donin de si' },
+                    { label: 'Paleta cromàtica', value: 'Gris vigoré/pedra, blau marí profund, negre carbó, cru/beix o verd/terra suau' },
+                    { label: 'Estètica i estampats', value: 'Minimalista i atemporal, sense grans logotips, frases ni gràfics cridaners' },
+                    { label: 'Durabilitat en rentat', value: 'Baixa tendència a encongir-se, tòrcer-se, perdre color o fer pilling intens amb l’ús' },
+                    { label: 'Talla i ajust', value: 'Talla habitual L / XL (revisar taula de mesures exactes d’espatlla, pit, màniga i llargada total)' },
+                    { label: 'Criteris de recerca per a l’agent', value: 'Buscar marques i línies amb bon gramatge real, opinions verificades sobre envelliment del teixit i rentats, guies de tallatge i bona relació qualitat-preu' },
+                    { label: 'Marca preferida', value: 'A completar' },
+                    { label: 'Teixit / composició', value: 'A completar' },
+                    { label: 'Pressupost màxim', value: 'A completar' },
+                    { label: 'Notes addicionals', value: 'A completar' }
+                ],
+                stores: [
+                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
+                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                ],
+                svg: `
+                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(2,132,199,0.18)]" fill="none">
+                    <defs>
+                        <linearGradient id="hoodieTop" x1="25" y1="28" x2="115" y2="108" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#BAE6FD"/>
+                            <stop offset="40%" stop-color="#38BDF8"/>
+                            <stop offset="100%" stop-color="#0284C7"/>
+                        </linearGradient>
+                        <linearGradient id="hoodieFold" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stop-color="#0369A1"/>
+                            <stop offset="100%" stop-color="#082F49"/>
+                        </linearGradient>
+                        <linearGradient id="hoodieInner" x1="50" y1="30" x2="90" y2="55" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#0C4A6E"/>
+                            <stop offset="100%" stop-color="#38BDF8"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="70" cy="120" rx="48" ry="8" fill="#000" fill-opacity="0.1"/>
+                    <!-- Capa inferior plegada -->
+                    <path d="M25 90 L25 104 C25 110 30 114 37 114 L103 114 C110 114 115 110 115 104 L115 90 Z" fill="url(#hoodieFold)"/>
+                    <path d="M26 98 L114 98" stroke="#7DD3FC" stroke-width="1" stroke-opacity="0.35"/>
+                    <!-- Cos principal de la dessuadora plegada -->
+                    <path d="M23 58 C23 49 30 44 39 44 L101 44 C110 44 117 49 117 58 L115 93 C115 99 110 103 103 103 L37 103 C30 103 25 99 25 93 Z" fill="url(#hoodieTop)"/>
+                    <!-- Mànigues creuades al davant -->
+                    <path d="M24 66 L116 74 L115 88 L25 80 Z" fill="#0284C7" fill-opacity="0.42"/>
+                    <path d="M25 80 L115 88" stroke="#E0F2FE" stroke-width="1" stroke-opacity="0.55"/>
+                    <!-- Caputxa volumètrica -->
+                    <path d="M46 44 C46 28 94 28 94 44 C94 56 46 56 46 44 Z" fill="url(#hoodieInner)"/>
+                    <path d="M52 44 C52 34 88 34 88 44 C88 51 52 51 52 44 Z" fill="#E0F2FE" fill-opacity="0.85"/>
+                    <!-- Cordons amb puntes metàl·liques -->
+                    <path d="M62 51 C61 59 59 66 59 72" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round"/>
+                    <path d="M78 51 C79 59 81 66 81 72" stroke="#F8FAFC" stroke-width="2.6" stroke-linecap="round"/>
+                    <rect x="57.7" y="70" width="2.6" height="4.5" rx="1" fill="#94A3B8"/>
+                    <rect x="79.7" y="70" width="2.6" height="4.5" rx="1" fill="#94A3B8"/>
+                </svg>`
+            },
+            {
+                id: 'sabates',
+                title: 'Sabates Adidas',
+                shortTitle: 'Sabates Adidas',
+                badge: 'Talla 44 EU',
+                accentBg: 'bg-neutral-100',
+                accentText: 'text-neutral-800',
+                hasPrice: true,
+                price: '110,00 €',
+                priceNote: 'Talla 44 EU · Recerca centrada en models blancs llisos',
+                description: 'Sabates Adidas de color blanc, netes, llises i de línia senzilla, en talla 44 EU. Busco un disseny clàssic i atemporal que funcioni tant amb roba casual diària com amb conjunts una mica més arreglats, evitant volums excessius tipus chunky, soles exagerades o combinacions de colors cridaneres. És clau verificar disponibilitat real en estoc en talla 44 EU, comoditat de plantilla, flexibilitat i amortiment de la sola per caminar llargues estones, bona subjecció del peu i facilitat per netejar i mantenir l’acabat blanc.',
+                specs: [
+                    { label: 'Marca i línia', value: 'Adidas Originals / clàssics blancs (ex. Stan Smith, Grand Court, Advantage, Samba/Campus discrets o similars)' },
+                    { label: 'Talla requerida', value: '44 EU (verificar equivalència UK/US, amplada i si el model talla just, gran o normal)' },
+                    { label: 'Color principal', value: 'Blanc llis uniforme (blanc pur o blanc trencat net, sense pegats de colors vius)' },
+                    { label: 'Disseny i perfil', value: 'Senzill, net i discret, sense colors contrastats cridaners ni sola massa gruixuda' },
+                    { label: 'Material i sola', value: 'Acabat fàcil de netejar (pell, sintètic llis o combinació resistent) amb sola còmoda per a caminar hores' },
+                    { label: 'Comoditat i ús diari', value: 'Bona subjecció del taló, plantilla confortable i sense fregaments inicials agressius' },
+                    { label: 'Versatilitat d’ús', value: 'Apte per a caminar, desplaçaments urbans i combinar amb texans, xinos o pantalons foscos' },
+                    { label: 'Criteris de recerca per a l’agent', value: 'Localitzar variants 100% blanques amb estoc real en talla 44 EU, comparar preus i despeses d’enviament/devolució entre botigues i revisar guies de talla i opinions de comoditat' },
+                    { label: 'Model exacte desitjat', value: 'A completar' },
+                    { label: 'Tipus de sola / acabat', value: 'A completar' },
+                    { label: 'Pressupost màxim', value: 'A completar' },
+                    { label: 'Notes addicionals', value: 'A completar' }
+                ],
+                stores: [
+                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
+                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                ],
+                svg: `
+                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(0,0,0,0.16)]" fill="none">
+                    <defs>
+                        <linearGradient id="shoeUpper" x1="20" y1="44" x2="115" y2="96" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#FFFFFF"/>
+                            <stop offset="65%" stop-color="#F4F4F5"/>
+                            <stop offset="100%" stop-color="#D4D4D8"/>
+                        </linearGradient>
+                        <linearGradient id="shoeSole" x1="15" y1="88" x2="125" y2="106" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#FAFAF9"/>
+                            <stop offset="60%" stop-color="#E7E5E4"/>
+                            <stop offset="100%" stop-color="#A8A29E"/>
+                        </linearGradient>
+                        <linearGradient id="heelTab" x1="20" y1="54" x2="36" y2="72" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#22C55E"/>
+                            <stop offset="100%" stop-color="#15803D"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="70" cy="114" rx="54" ry="8" fill="#000" fill-opacity="0.11"/>
+                    <!-- Sola amb relleu i costura -->
+                    <path d="M17 90 C17 99 24 105 35 105 L113 105 C122 105 126 98 124 89 L17 90 Z" fill="url(#shoeSole)"/>
+                    <path d="M21 95 L120 95" stroke="#A8A29E" stroke-width="1" stroke-dasharray="3 2"/>
+                    <!-- Cos superior de pell blanca -->
+                    <path d="M20 90 L23 57 C27 55 35 64 47 64 C56 64 62 50 67 50 L89 67 C109 71 124 78 124 89 L20 90 Z" fill="url(#shoeUpper)" stroke="#E4E4E7" stroke-width="1.2"/>
+                    <!-- Llengüeta -->
+                    <path d="M56 56 L64 46 C66 44 70 45 71 48 L75 56 Z" fill="#F4F4F5" stroke="#E4E4E7" stroke-width="1"/>
+                    <!-- Reforç verd clàssic del taló -->
+                    <path d="M23 57 C29 56 35 61 35 68 L21 71 Z" fill="url(#heelTab)"/>
+                    <!-- Costura lateral i puntera -->
+                    <path d="M40 89 C42 74 52 67 64 67" stroke="#D4D4D8" stroke-width="1"/>
+                    <path d="M98 71 C102 78 103 84 102 89" stroke="#D4D4D8" stroke-width="1"/>
+                    <!-- Cordons plans -->
+                    <rect x="65" y="54" width="10" height="3.5" rx="1.75" transform="rotate(-18 65 54)" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="0.8"/>
+                    <rect x="72" y="59" width="10" height="3.5" rx="1.75" transform="rotate(-18 72 59)" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="0.8"/>
+                    <rect x="79" y="64" width="10" height="3.5" rx="1.75" transform="rotate(-18 79 64)" fill="#FFFFFF" stroke="#D4D4D8" stroke-width="0.8"/>
+                    <!-- Perforacions de ventilació (3 ratlles discretes) -->
+                    <circle cx="54" cy="75" r="1.2" fill="#A1A1AA"/><circle cx="57" cy="79" r="1.2" fill="#A1A1AA"/><circle cx="60" cy="83" r="1.2" fill="#A1A1AA"/>
+                    <circle cx="63" cy="75" r="1.2" fill="#A1A1AA"/><circle cx="66" cy="79" r="1.2" fill="#A1A1AA"/><circle cx="69" cy="83" r="1.2" fill="#A1A1AA"/>
+                    <circle cx="72" cy="75" r="1.2" fill="#A1A1AA"/><circle cx="75" cy="79" r="1.2" fill="#A1A1AA"/><circle cx="78" cy="83" r="1.2" fill="#A1A1AA"/>
+                </svg>`
+            },
+            {
+                id: 'funda',
+                title: 'Funda silicona',
+                shortTitle: 'Funda silicona',
+                badge: 'Compra presencial',
+                accentBg: 'bg-amber-50',
+                accentText: 'text-amber-700',
+                hasPrice: true,
+                price: '15,00 €',
+                priceNote: 'Compra presencial · Molt fina i blanca',
+                description: 'Funda de silicona blanca i molt fina per a mòbil, amb un requisit clau i innegociable: fer la compra de manera presencial en botiga física. Poder tocar-la, flexionar-la i provar-la en mà és essencial per assegurar que sigui realment prima (que no afegeixi volum innecessari ni canviï l’ergonomia original del telèfon), que tingui un tacte suau però segur que no rellisqui massa, que no es tacabilitat excessiva ni es torni groguenca fàcilment, que protegeixi el mòdul de càmeres i que els botons responguin amb claredat.',
+                specs: [
+                    { label: 'Modalitat de compra', value: 'Presencial en botiga física (imprescindible tocar, veure i comprovar gruix en mà)' },
+                    { label: 'Color i acabat', value: 'Blanc llis, sense motius estampats, textos ni elements decoratius afegits' },
+                    { label: 'Gruix objectiu', value: 'Molt fina (perfil slim / ultra-thin, mínim volum i pes afegit)' },
+                    { label: 'Material i interior', value: 'Silicona suau amb bona adherència i folre interior protector per no ratllar el mòbil' },
+                    { label: 'Protecció i accessibilitat', value: 'Vora lleugerament elevada a la càmera i retalls o botons precisos i còmodes de prémer' },
+                    { label: 'Manteniment del color blanc', value: 'Revisar resistència a taques de mans, tinta o pols i facilitat de neteja' },
+                    { label: 'Establiments candidats', value: 'Botigues físiques d’electrònica, telefonia o grans magatzems propers amb estoc visible' },
+                    { label: 'Criteris de recerca per a l’agent', value: 'Identificar models o línies de fundes blanques molt fines disponibles en botigues físiques de la zona, comparatives de gruix i una llista de comprovació ràpida per avaluar-les a la botiga' },
+                    { label: 'Model de mòbil exacte', value: 'A completar' },
+                    { label: 'Botiga física concreta', value: 'A completar' },
+                    { label: 'Pressupost màxim', value: 'A completar' },
+                    { label: 'Notes addicionals', value: 'A completar' }
+                ],
+                stores: [
+                    { name: 'Botiga Física 1', subtitle: 'Ubicació / Referència', url: '#', iconHtml: '' },
+                    { name: 'Botiga Física 2', subtitle: 'Ubicació / Referència', url: '#', iconHtml: '' }
+                ],
+                svg: `
+                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(0,0,0,0.15)]" fill="none">
+                    <defs>
+                        <linearGradient id="caseShell" x1="40" y1="18" x2="100" y2="122" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#FFFFFF"/>
+                            <stop offset="60%" stop-color="#F8FAFC"/>
+                            <stop offset="100%" stop-color="#E2E8F0"/>
+                        </linearGradient>
+                        <linearGradient id="caseRim" x1="42" y1="20" x2="98" y2="120" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#CBD5E1"/>
+                            <stop offset="100%" stop-color="#94A3B8"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="72" cy="124" rx="31" ry="6" fill="#000" fill-opacity="0.11"/>
+                    <g transform="rotate(-7 70 70)">
+                        <!-- Gruix lateral 3D -->
+                        <rect x="46" y="20" width="52" height="100" rx="15" fill="url(#caseRim)"/>
+                        <!-- Cara posterior blanca -->
+                        <rect x="43" y="18" width="52" height="100" rx="15" fill="url(#caseShell)" stroke="#E2E8F0" stroke-width="1.5"/>
+                        <!-- Botó lateral -->
+                        <rect x="95" y="46" width="2" height="14" rx="1" fill="#CBD5E1"/>
+                        <!-- Mòdul de càmeres amb relleu -->
+                        <rect x="49" y="24" width="23" height="25" rx="7.5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.3"/>
+                        <circle cx="55.5" cy="30.5" r="3.8" fill="#1E293B" stroke="#94A3B8" stroke-width="1"/>
+                        <circle cx="55.5" cy="42" r="3.8" fill="#1E293B" stroke="#94A3B8" stroke-width="1"/>
+                        <circle cx="65.5" cy="36.2" r="3.8" fill="#1E293B" stroke="#94A3B8" stroke-width="1"/>
+                        <circle cx="55.5" cy="30.5" r="1.2" fill="#38BDF8" fill-opacity="0.7"/>
+                        <circle cx="55.5" cy="42" r="1.2" fill="#38BDF8" fill-opacity="0.7"/>
+                        <circle cx="65.5" cy="36.2" r="1.2" fill="#38BDF8" fill-opacity="0.7"/>
+                        <!-- Anell interior subtil -->
+                        <circle cx="69" cy="74" r="12" stroke="#E2E8F0" stroke-width="2" stroke-dasharray="16 4"/>
+                        <rect x="67.5" y="89" width="3" height="8" rx="1.5" fill="#E2E8F0"/>
+                    </g>
+                </svg>`
+            },
+            {
+                id: 'jamonero',
+                title: 'Jamonero',
+                shortTitle: 'Jamonero',
+                badge: 'Cuina · Fusta i acer',
+                accentBg: 'bg-orange-50',
+                accentText: 'text-orange-800',
+                hasPrice: true,
+                price: '65,00 €',
+                priceNote: 'Preu orientatiu · Estabilitat i gir 360°',
+                description: 'Suport jamonero estable, segur i ben construït per a tallar pernil còmodament a casa sense riscos ni incomoditats. El punt més important és l’estabilitat real durant el tall (base ampla amb pes suficient i peus antilliscants perquè no rellisqui ni es balancegi sobre el taulell o la taula), un sistema de subjecció ferm que fixi bé la peça sense joc i un capçal o casquet giratori que permeti canviar la posició del pernil amb facilitat quan calgui tallar altres zones. També convé que els materials resisteixin l’ús continuat, es netegin bé i es puguin desar còmodament.',
+                specs: [
+                    { label: 'Estabilitat i base', value: 'Base ampla, pesada i ferma (fusta massissa, composite d’alta densitat o similar) amb peus antilliscants' },
+                    { label: 'Sistema de fixació', value: 'Casquet giratori (idealment 360°) + ancoratge inferior robust i fàcil d’ajustar' },
+                    { label: 'Seguretat en el tall', value: 'Estructura rígida sense flexions, holgures ni balanceigs en fer força amb el ganivet' },
+                    { label: 'Compatibilitat', value: 'Adaptable a diferents mides i formes de pernil i espatlla' },
+                    { label: 'Materials i ferreteria', value: 'Ferreria metàl·lica resistent i ben acabada per evitar rovell o desgast prematur' },
+                    { label: 'Higiene i emmagatzematge', value: 'Superfícies llises o tractades fàcils de netejar, mantenir i guardar un cop acabada la peça' },
+                    { label: 'Criteris de recerca per a l’agent', value: 'Comparar models per estabilitat real de la base, qualitat del casquet/ferreteria, seguretat d’ancoratge, valoracions verificades d’usuaris i rang de preu' },
+                    { label: 'Material de la base', value: 'A completar' },
+                    { label: 'Tipus de gir / ancoratge', value: 'A completar' },
+                    { label: 'Pressupost màxim', value: 'A completar' },
+                    { label: 'Notes addicionals', value: 'A completar' }
+                ],
+                stores: [
+                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
+                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                ],
+                svg: `
+                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(120,53,15,0.2)]" fill="none">
+                    <defs>
+                        <linearGradient id="woodTop" x1="18" y1="88" x2="122" y2="98" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#FBBF24"/>
+                            <stop offset="100%" stop-color="#D97706"/>
+                        </linearGradient>
+                        <linearGradient id="woodFront" x1="18" y1="98" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#B45309"/>
+                            <stop offset="100%" stop-color="#78350F"/>
+                        </linearGradient>
+                        <linearGradient id="hamMeat" x1="34" y1="45" x2="108" y2="85" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#B91C1C"/>
+                            <stop offset="50%" stop-color="#7F1D1D"/>
+                            <stop offset="100%" stop-color="#450A0A"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="70" cy="117" rx="54" ry="7" fill="#000" fill-opacity="0.13"/>
+                    <!-- Base de fusta isomètrica 3D -->
+                    <path d="M16 98 L34 86 L124 86 L108 98 Z" fill="url(#woodTop)"/>
+                    <rect x="16" y="98" width="92" height="10" rx="2.5" fill="url(#woodFront)"/>
+                    <path d="M108 98 L124 86 L124 96 L108 108 Z" fill="#5C280B"/>
+                    <!-- Peus de goma -->
+                    <rect x="20" y="108" width="8" height="3" rx="1.5" fill="#18181B"/>
+                    <rect x="96" y="108" width="8" height="3" rx="1.5" fill="#18181B"/>
+                    <!-- Braç metàl·lic i suport inferior -->
+                    <path d="M35 93 L46 42" stroke="#E4E4E7" stroke-width="5.5" stroke-linecap="round"/>
+                    <path d="M35 93 L46 42" stroke="#71717A" stroke-width="1.5" stroke-linecap="round"/>
+                    <path d="M98 93 L98 75" stroke="#D4D4D8" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Pernil ibèric amb tall net -->
+                    <path d="M33 49 C48 42, 90 50, 110 66 C115 70, 110 83, 97 83 C73 83, 45 68, 33 49 Z" fill="url(#hamMeat)"/>
+                    <path d="M55 52 C72 54, 89 61, 100 70 C89 75, 72 70, 55 59 Z" fill="#FECACA"/>
+                    <path d="M62 55 C75 57, 87 62, 95 68" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.65" stroke-linecap="round"/>
+                    <!-- Casquet giratori i peülla -->
+                    <circle cx="44" cy="52" r="4.5" fill="#A1A1AA" stroke="#52525B" stroke-width="1.2"/>
+                    <path d="M33 49 L21 43 C19 42 20 38 24 39 L36 45 Z" fill="#18181B"/>
+                </svg>`
+            },
+            {
+                id: 'gtavi',
+                title: 'GTA VI: Ultimate',
+                shortTitle: 'GTA VI: Ultimate',
+                badge: 'PS5 · Edició Col·leccionista',
+                accentBg: 'bg-fuchsia-50',
+                accentText: 'text-fuchsia-700',
+                hasPrice: true,
+                price: '109,99 €',
+                priceNote: 'PS5 · Edició Ultimate / Col·leccionista',
+                description: 'Grand Theft Auto VI: Ultimate Edition per a PlayStation 5. Busco la versió més completa disponible per a PS5, preferiblement en edició física especial o col·leccionista si existeix en aquest format, revisant amb precisió què inclou cada edició oficial anunciada (joc base, accés anticipat o contingut addicional, bonificacions o objectes físics/steelbook si n’hi ha) i quines botigues ofereixen reserva o disponibilitat fiable, evitant informació no confirmada o revendes inflades sense garanties.',
+                specs: [
+                    { label: 'Títol', value: 'Grand Theft Auto VI (GTA VI) — Edició Ultimate / màxima edició disponible' },
+                    { label: 'Plataforma', value: 'PlayStation 5 (PS5 — comprovar compatibilitat amb lector de disc si és física)' },
+                    { label: 'Format desitjat', value: 'Edició física / especial si està disponible (o detall clar de les edicions oficials confirmades)' },
+                    { label: 'Contingut inclòs', value: 'Verificar exactament què conté la Ultimate Edition (joc base, extres digitals/físics, bonificacions)' },
+                    { label: 'Disponibilitat i reserva', value: 'Comprovar estat oficial de llançament, preus recomanats, estoc real i condicions de reserva/enviament' },
+                    { label: 'Fiabilitat de compra', value: 'Prioritzar distribuïdors oficials i botigues reconegudes amb política clara de cancel·lació o devolució' },
+                    { label: 'Criteris de recerca per a l’agent', value: 'Verificar detalls oficials de les edicions de GTA VI per a PS5, contingut exacte, dates/estat de disponibilitat, preus i botigues fiables' },
+                    { label: 'Edició exacta desitjada', value: 'A completar' },
+                    { label: 'Format (físic / digital)', value: 'A completar' },
+                    { label: 'Pressupost màxim', value: 'A completar' },
+                    { label: 'Notes addicionals', value: 'A completar' }
+                ],
+                stores: [
+                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
+                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                ],
+                svg: `
+                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_24px_rgba(192,38,211,0.24)]" fill="none">
+                    <defs>
+                        <linearGradient id="viceSunset" x1="42" y1="20" x2="102" y2="120" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#FB7185"/>
+                            <stop offset="45%" stop-color="#C026D3"/>
+                            <stop offset="100%" stop-color="#2563EB"/>
+                        </linearGradient>
+                        <linearGradient id="viceSun" x1="74" y1="45" x2="74" y2="85" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#FEF08A"/>
+                            <stop offset="100%" stop-color="#F97316"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="72" cy="124" rx="35" ry="6" fill="#000" fill-opacity="0.15"/>
+                    <g transform="rotate(4 70 70)">
+                        <!-- Llom de la caixa PS5 -->
+                        <rect x="41" y="20" width="58" height="98" rx="7" fill="#1E3A8A"/>
+                        <!-- Caràtula principal -->
+                        <rect x="45" y="20" width="57" height="98" rx="6" fill="url(#viceSunset)"/>
+                        <!-- Franja superior blanca PS5 -->
+                        <path d="M45 26 C45 22.6 47.6 20 51 20 L96 20 C99.4 20 102 22.6 102 26 L102 32 L45 32 Z" fill="#FFFFFF"/>
+                        <rect x="63" y="24" width="21" height="4" rx="2" fill="#1D4ED8"/>
+                        <!-- Sol de Vice City i siluetes de palmeres -->
+                        <circle cx="74" cy="64" r="18" fill="url(#viceSun)"/>
+                        <path d="M50 86 Q62 76 74 86 Q86 76 98 86 L98 94 L50 94 Z" fill="#311042" fill-opacity="0.55"/>
+                        <!-- Lletres VI -->
+                        <text x="74" y="76" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="27" letter-spacing="-1">VI</text>
+                        <!-- Etiqueta daurada Ultimate Edition -->
+                        <rect x="52" y="96" width="43" height="11" rx="5.5" fill="#09090B" fill-opacity="0.78" stroke="#FDE047" stroke-width="0.8"/>
+                        <text x="73.5" y="103.5" text-anchor="middle" fill="#FDE047" font-family="Inter, sans-serif" font-weight="800" font-size="6.2" letter-spacing="0.7">ULTIMATE</text>
+                    </g>
+                </svg>`
+            },
+            {
+                id: 'gat',
+                title: 'Gat',
+                shortTitle: 'Gat',
+                badge: 'Companyia · Casa pare',
+                accentBg: 'bg-emerald-50',
+                accentText: 'text-emerald-700',
+                hasPrice: false,
+                customActionTitle: 'Adopció responsable · Casa pare',
+                customActionSubtitle: 'Un nou company per a casa',
+                description: 'Incorporar un gat a casa del pare mitjançant adopció responsable en una protectora, refugi o associació de confiança. Més enllà de l’animal en si, és un projecte de convivència, compromís i benestar a llarg termini: cal tenir molt en compte el caràcter i l’edat del gat perquè encaixi bé amb la llar, el nivell d’activitat i la rutina del pare, els tràmits, visites i condicions d’adopció de les protectores properes, i la preparació completa de l’espai i l’equipament bàsic abans de la seva arribada.',
+                specs: [
+                    { label: 'Llar de destí', value: 'Casa del pare (avaluar entorn, tranquil·litat, horaris i disponibilitat diària)' },
+                    { label: 'Via d’accés', value: 'Adopció responsable a través de protectores, refugis o entitats protectores locals' },
+                    { label: 'Perfil de caràcter i edat', value: 'Caràcter afí a la convivència a casa (tranquil, afectuós o adaptat a la rutina i l’espai)' },
+                    { label: 'Estat sanitari habitual', value: 'Informar-se sobre identificació amb xip, vacunes al dia, desparasitació, tests i esterilització segons edat' },
+                    { label: 'Requisits d’adopció', value: 'Qüestionari, entrevista o visita prèvia, contracte d’adopció i possibles quotes per cobrir despeses veterinàries' },
+                    { label: 'Preparació de la llar', value: 'Sorral adequat i neteja diària, alimentació i aigua fresca, rascador, llit/refugi, joguines i seguretat a finestres/balcons' },
+                    { label: 'Criteris de recerca per a l’agent', value: 'Recopilar protectores d’animals properes a la zona, requisits i passos d’adopció, checklist de benestar inicial, pressupost mensual orientatiu i guies d’adaptació del gat a casa' },
+                    { label: 'Edat aproximada desitjada', value: 'A completar' },
+                    { label: 'Caràcter / temperament', value: 'A completar' },
+                    { label: 'Zona / protectora de referència', value: 'A completar' },
+                    { label: 'Notes addicionals', value: 'A completar' }
+                ],
+                stores: [
+                    { name: 'Protectora / Refugi 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
+                    { name: 'Protectora / Refugi 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                ],
+                svg: `
+                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(0,0,0,0.16)]" fill="none">
+                    <defs>
+                        <radialGradient id="catHead" cx="40%" cy="35%" r="65%">
+                            <stop offset="0%" stop-color="#FED7AA"/>
+                            <stop offset="50%" stop-color="#FB923C"/>
+                            <stop offset="100%" stop-color="#C2410C"/>
+                        </radialGradient>
+                        <linearGradient id="catBody" x1="45" y1="65" x2="95" y2="115" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#FB923C"/>
+                            <stop offset="100%" stop-color="#9A3412"/>
+                        </linearGradient>
+                    </defs>
+                    <ellipse cx="70" cy="119" rx="36" ry="7" fill="#000" fill-opacity="0.11"/>
+                    <!-- Cua enroscada -->
+                    <path d="M88 106 C110 106, 116 86, 105 76" stroke="#C2410C" stroke-width="8.5" stroke-linecap="round"/>
+                    <path d="M105 76 C107 78, 108 80, 107 82" stroke="#FED7AA" stroke-width="4" stroke-linecap="round"/>
+                    <!-- Cos assegut -->
+                    <path d="M45 113 C43 82, 52 64, 70 64 C88 64, 97 82, 95 113 Z" fill="url(#catBody)"/>
+                    <!-- Pit blanc esponjós -->
+                    <ellipse cx="70" cy="92" rx="14" ry="19" fill="#FFF7ED"/>
+                    <!-- Potetes davanteres -->
+                    <rect x="56" y="103" width="11" height="11" rx="5.5" fill="#FFF7ED" stroke="#FED7AA" stroke-width="1"/>
+                    <rect x="73" y="103" width="11" height="11" rx="5.5" fill="#FFF7ED" stroke="#FED7AA" stroke-width="1"/>
+                    <!-- Orelles amb interior rosat -->
+                    <path d="M44 48 L39 22 L61 35 Z" fill="#FB923C"/>
+                    <path d="M46 44 L42 28 L56 36 Z" fill="#FDA4AF"/>
+                    <path d="M96 48 L101 22 L79 35 Z" fill="#C2410C"/>
+                    <path d="M94 44 L98 28 L84 36 Z" fill="#FDA4AF"/>
+                    <!-- Cap 3D -->
+                    <ellipse cx="70" cy="52" rx="28" ry="23" fill="url(#catHead)"/>
+                    <!-- Ratlles suaus al front -->
+                    <path d="M66 32 L66 37 M70 31 L70 38 M74 32 L74 37" stroke="#C2410C" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.6"/>
+                    <!-- Ulls expressius amb brillantor -->
+                    <ellipse cx="58.5" cy="50" rx="3.8" ry="4.2" fill="#18181B"/>
+                    <ellipse cx="81.5" cy="50" rx="3.8" ry="4.2" fill="#18181B"/>
+                    <circle cx="59.8" cy="48.5" r="1.4" fill="#FFFFFF"/>
+                    <circle cx="82.8" cy="48.5" r="1.4" fill="#FFFFFF"/>
+                    <!-- Nas i somriure -->
+                    <path d="M67 56.5 L73 56.5 L70 60 Z" fill="#F43F5E"/>
+                    <path d="M64.5 61.5 Q70 65 70 60 Q70 65 75.5 61.5" stroke="#7C2D12" stroke-width="1.6" stroke-linecap="round"/>
+                    <!-- Bigotis fins -->
+                    <path d="M48 55 L36 53 M48 59 L36 60" stroke="#7C2D12" stroke-width="1.1" stroke-opacity="0.55" stroke-linecap="round"/>
+                    <path d="M92 55 L104 53 M92 59 L104 60" stroke="#7C2D12" stroke-width="1.1" stroke-opacity="0.55" stroke-linecap="round"/>
+                </svg>`
+            }
+        ];
+
+        /* ============================================================================
+           ESTAT I PERSISTÈNCIA
+           ============================================================================ */
+        const STORAGE_KEY = 'nadal_xmas_pare_v3';
+        let state = {
+            bought: {},
+            positions: {}
+        };
+
+        try {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) state = { ...state, ...JSON.parse(saved) };
+        } catch (e) {}
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        /* ============================================================================
+           REFERÈNCIES DEL DOM
+           ============================================================================ */
+        const canvasArea = document.getElementById('canvasArea');
+        const counterPill = document.getElementById('counterPill');
+        const listCounter = document.getElementById('listCounter');
+        const listContainer = document.getElementById('listContainer');
+
+        const productSheetBackdrop = document.getElementById('productSheetBackdrop');
+        const productSheetPanel = document.getElementById('productSheetPanel');
+        const sheetScrollContent = document.getElementById('sheetScrollContent');
+        const sheetDragZone = document.getElementById('sheetDragZone');
+
+        const listSheetBackdrop = document.getElementById('listSheetBackdrop');
+        const listSheetPanel = document.getElementById('listSheetPanel');
+        const listScrollContent = document.getElementById('listScrollContent');
+        const listDragZone = document.getElementById('listDragZone');
+
+        let activeProductId = null;
+        let topZIndex = 10;
+
+        /* ============================================================================
+           MOTOR FÍSIC 2D: COL·LISIONS ENTRE PRODUCTES
+           ============================================================================ */
+        const physicsBodies = {}; // id -> { x, y, vx, vy, r, rot, vrot }
+        let physicsFrameId = null;
+        let lastPhysicsTime = 0;
+
+        function getItemRadius(el) {
+            const rect = el ? el.getBoundingClientRect() : null;
+            if (rect && rect.width > 0) return rect.width * 0.54;
+            return window.innerWidth < 640 ? 66 : 84;
+        }
+
+        function resolveNonOverlappingCollisions(cardW, cardH, minX, maxX, minY, maxY, restitution) {
+            let anyCollision = false;
+            const iterations = 6;
+
+            for (let iter = 0; iter < iterations; iter++) {
+                for (let i = 0; i < PRODUCTS_DATA.length; i++) {
+                    for (let j = i + 1; j < PRODUCTS_DATA.length; j++) {
+                        const idA = PRODUCTS_DATA[i].id;
+                        const idB = PRODUCTS_DATA[j].id;
+                        const elA = document.getElementById(`item-${idA}`);
+                        const elB = document.getElementById(`item-${idB}`);
+                        const a = physicsBodies[idA];
+                        const b = physicsBodies[idB];
+                        if (!a || !b) continue;
+
+                        const dragA = elA && elA.classList.contains('dragging');
+                        const dragB = elB && elB.classList.contains('dragging');
+
+                        let dx = b.x - a.x;
+                        let dy = b.y - a.y;
+                        let dist = Math.hypot(dx, dy);
+                        const minDist = a.r + b.r + 4;
+
+                        if (dist < minDist) {
+                            anyCollision = true;
+                            if (dist < 0.001) {
+                                const angle = (i * 1.7 + j * 2.3) % (Math.PI * 2);
+                                dx = Math.cos(angle);
+                                dy = Math.sin(angle);
+                                dist = 1;
+                            }
+                            const nx = dx / dist;
+                            const ny = dy / dist;
+                            const overlap = minDist - dist;
+
+                            if (dragA && !dragB) {
+                                b.x += nx * overlap;
+                                b.y += ny * overlap;
+                            } else if (dragB && !dragA) {
+                                a.x -= nx * overlap;
+                                a.y -= ny * overlap;
+                            } else if (!dragA && !dragB) {
+                                a.x -= nx * overlap * 0.5;
+                                a.y -= ny * overlap * 0.5;
+                                b.x += nx * overlap * 0.5;
+                                b.y += ny * overlap * 0.5;
+                            }
+
+                            a.x = Math.min(Math.max(minX, a.x), maxX);
+                            a.y = Math.min(Math.max(minY, a.y), maxY);
+                            b.x = Math.min(Math.max(minX, b.x), maxX);
+                            b.y = Math.min(Math.max(minY, b.y), maxY);
+
+                            if (iter === 0) {
+                                const rvx = b.vx - a.vx;
+                                const rvy = b.vy - a.vy;
+                                const velAlongNormal = rvx * nx + rvy * ny;
+
+                                if (velAlongNormal < 0) {
+                                    const impulse = -(1 + restitution) * velAlongNormal * 0.5;
+                                    const ix = impulse * nx;
+                                    const iy = impulse * ny;
+
+                                    if (!dragA) {
+                                        a.vx -= ix;
+                                        a.vy -= iy;
+                                        a.vrot += (nx * rvy - ny * rvx) * 0.04;
+                                    }
+                                    if (!dragB) {
+                                        b.vx += ix;
+                                        b.vy += iy;
+                                        b.vrot -= (nx * rvy - ny * rvx) * 0.04;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return anyCollision;
+        }
+
+        function syncPhysicsFromPositions() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const isMobile = vw < 640;
+            const cardW = isMobile ? 122 : 154;
+            const cardH = isMobile ? 132 : 162;
+
+            PRODUCTS_DATA.forEach((item, idx) => {
+                const pos = state.positions[item.id] || { xPct: 20, yPct: 20, rot: 0, z: idx + 2 };
+                const maxLeft = Math.max(10, vw - cardW - 10);
+                const maxTop = Math.max(68, vh - cardH - 80);
+                const left = Math.min(Math.max(10, (pos.xPct / 100) * vw), maxLeft);
+                const top = Math.min(Math.max(68, (pos.yPct / 100) * vh), maxTop);
+                const el = document.getElementById(`item-${item.id}`);
+                const r = getItemRadius(el);
+
+                physicsBodies[item.id] = {
+                    x: left + cardW * 0.5,
+                    y: top + cardH * 0.5,
+                    vx: 0,
+                    vy: 0,
+                    r,
+                    rot: pos.rot || 0,
+                    vrot: 0
+                };
+            });
+        }
+
+        function updatePhysicsStep(now) {
+            if (!lastPhysicsTime) lastPhysicsTime = now;
+            const rawDt = (now - lastPhysicsTime) / 1000;
+            lastPhysicsTime = now;
+            const dt = Math.min(rawDt, 0.032);
+
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const isMobile = vw < 640;
+            const cardW = isMobile ? 122 : 154;
+            const cardH = isMobile ? 132 : 162;
+
+            const minX = 8 + cardW * 0.5;
+            const maxX = Math.max(minX + 10, vw - 8 - cardW * 0.5);
+            const minY = 64 + cardH * 0.5;
+            const maxY = Math.max(minY + 10, vh - 76 - cardH * 0.5);
+
+            const friction = 0.9965; // Lliscament continu i clar tipus glaç sobre superfície llisa
+            const restitution = 0.45; // Rebot net en xocar entre cubs
+            const accelScale = 2400; // Empenta ferma cap a on s'inclina el mòbil
+
+            let anyMoving = false;
+
+            PRODUCTS_DATA.forEach(item => {
+                const el = document.getElementById(`item-${item.id}`);
+                const body = physicsBodies[item.id];
+                if (!el || !body) return;
+
+                if (el.classList.contains('dragging')) {
+                    const left = parseFloat(el.style.left) || 0;
+                    const top = parseFloat(el.style.top) || 0;
+                    const prevX = body.x;
+                    const prevY = body.y;
+                    body.x = left + cardW * 0.5;
+                    body.y = top + cardH * 0.5;
+                    body.vx = ((body.x - prevX) / Math.max(dt, 0.008)) * 0.35;
+                    body.vy = ((body.y - prevY) / Math.max(dt, 0.008)) * 0.35;
+                    return;
+                }
+
+                body.r = getItemRadius(el);
+
+                body.vx *= Math.pow(friction, dt * 60);
+                body.vy *= Math.pow(friction, dt * 60);
+                body.vrot *= Math.pow(0.94, dt * 60);
+
+                body.x += body.vx * dt;
+                body.y += body.vy * dt;
+                body.rot += body.vrot * dt;
+
+                // Col·lisions amb les vores de la pantalla
+                if (body.x < minX) {
+                    body.x = minX;
+                    body.vx = Math.abs(body.vx) * restitution;
+                } else if (body.x > maxX) {
+                    body.x = maxX;
+                    body.vx = -Math.abs(body.vx) * restitution;
+                }
+
+                if (body.y < minY) {
+                    body.y = minY;
+                    body.vy = Math.abs(body.vy) * restitution;
+                } else if (body.y > maxY) {
+                    body.y = maxY;
+                    body.vy = -Math.abs(body.vy) * restitution;
+                }
+
+                if (Math.hypot(body.vx, body.vy) > 1.2 || Math.abs(body.vrot) > 0.1) {
+                    anyMoving = true;
+                } else {
+                    body.vx = 0;
+                    body.vy = 0;
+                    body.vrot = 0;
+                }
+            });
+
+            // Col·lisions parell a parell entre tots els productes amb múltiples passades per evitar superposicions
+            const collided = resolveNonOverlappingCollisions(cardW, cardH, minX, maxX, minY, maxY, restitution);
+            if (collided) anyMoving = true;
+
+            // Aplica posicions i rotacions al DOM
+            PRODUCTS_DATA.forEach(item => {
+                const el = document.getElementById(`item-${item.id}`);
+                const body = physicsBodies[item.id];
+                if (!el || !body) return;
+
+                if (!el.classList.contains('dragging')) {
+                    el.style.left = `${body.x - cardW * 0.5}px`;
+                    el.style.top = `${body.y - cardH * 0.5}px`;
+                    el.style.transform = `rotate(${body.rot.toFixed(1)}deg)`;
+                }
+            });
+
+            if (anyMoving) {
+                physicsFrameId = requestAnimationFrame(updatePhysicsStep);
+            } else {
+                physicsFrameId = null;
+                lastPhysicsTime = 0;
+                PRODUCTS_DATA.forEach(item => {
+                    const body = physicsBodies[item.id];
+                    if (body && state.positions[item.id]) {
+                        state.positions[item.id].xPct = +(((body.x - cardW * 0.5) / vw) * 100).toFixed(2);
+                        state.positions[item.id].yPct = +(((body.y - cardH * 0.5) / vh) * 100).toFixed(2);
+                        state.positions[item.id].rot = +body.rot.toFixed(1);
+                    }
+                });
+                saveState();
+            }
+        }
+
+        function startPhysicsLoop() {
+            if (!physicsFrameId) {
+                lastPhysicsTime = 0;
+                physicsFrameId = requestAnimationFrame(updatePhysicsStep);
+            }
+        }
+
+        /* ============================================================================
+           DISTRIBUCIÓ SENSE SOLAPAMENTS
+           ============================================================================ */
+        function generateScatteredPositions() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const isMobile = vw < 640;
+
+            const cardW = isMobile ? 122 : 154;
+            const cardH = isMobile ? 132 : 162;
+
+            const padX = isMobile ? 14 : 44;
+            const padTop = isMobile ? 76 : 92;
+            const padBottom = isMobile ? 94 : 104;
+
+            const usableW = Math.max(120, vw - padX * 2 - cardW);
+            const usableH = Math.max(120, vh - padTop - padBottom - cardH);
+
+            const placed = [];
+            const newPositions = {};
+
+            PRODUCTS_DATA.forEach((item, index) => {
+                let bestX = padX;
+                let bestY = padTop;
+                let bestMinDist = -1;
+
+                for (let attempt = 0; attempt < 95; attempt++) {
+                    const candidateX = padX + Math.random() * usableW;
+                    const candidateY = padTop + Math.random() * usableH;
+
+                    let minDist = Infinity;
+                    for (const p of placed) {
+                        const dx = (candidateX - p.x) / (cardW * 1.18);
+                        const dy = (candidateY - p.y) / (cardH * 1.18);
+                        const d = Math.hypot(dx, dy);
+                        if (d < minDist) minDist = d;
+                    }
+
+                    if (minDist > bestMinDist) {
+                        bestMinDist = minDist;
+                        bestX = candidateX;
+                        bestY = candidateY;
+                    }
+                    if (minDist >= 1.15) break;
+                }
+
+                const rot = (Math.random() * 14 - 7).toFixed(1);
+                placed.push({ x: bestX, y: bestY });
+                newPositions[item.id] = {
+                    xPct: +((bestX / vw) * 100).toFixed(2),
+                    yPct: +((bestY / vh) * 100).toFixed(2),
+                    rot: parseFloat(rot),
+                    z: index + 2
+                };
+            });
+
+            state.positions = newPositions;
+            saveState();
+            syncPhysicsFromPositions();
+        }
+
+        function applyPositionsToDOM() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+            const isMobile = vw < 640;
+            const cardW = isMobile ? 122 : 154;
+            const cardH = isMobile ? 132 : 162;
+
+            PRODUCTS_DATA.forEach(item => {
+                const el = document.getElementById(`item-${item.id}`);
+                const pos = state.positions[item.id];
+                if (!el || !pos) return;
+
+                const maxLeft = Math.max(10, vw - cardW - 10);
+                const maxTop = Math.max(68, vh - cardH - 80);
+
+                const left = Math.min(Math.max(10, (pos.xPct / 100) * vw), maxLeft);
+                const top = Math.min(Math.max(68, (pos.yPct / 100) * vh), maxTop);
+
+                el.style.left = `${left}px`;
+                el.style.top = `${top}px`;
+                el.style.transform = `rotate(${pos.rot}deg)`;
+                el.style.zIndex = pos.z || 2;
+            });
+            syncPhysicsFromPositions();
+        }
+
+        /* ============================================================================
+           RENDERITZACIÓ DELS OBJECTES ESCAMPATS
+           ============================================================================ */
+        function renderScatteredItems() {
+            canvasArea.innerHTML = '';
+
+            if (Object.keys(state.positions).length !== PRODUCTS_DATA.length) {
+                generateScatteredPositions();
+            }
+
+            PRODUCTS_DATA.forEach(item => {
+                const isBought = !!state.bought[item.id];
+                const el = document.createElement('div');
+                el.id = `item-${item.id}`;
+                el.className = `scattered-item w-[122px] sm:w-[154px] ${isBought ? 'is-bought' : ''}`;
+
+                el.innerHTML = `
+                    <div class="item-card-inner p-3 sm:p-4 flex flex-col items-center text-center relative">
+                        ${isBought ? `
+                            <div class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-[#111111] text-white flex items-center justify-center shadow-sm">
+                                <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
+                            </div>
+                        ` : ''}
+                        <div class="w-20 h-20 sm:w-24 sm:h-24 mb-1.5 pointer-events-none">
+                            ${item.svg}
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold tracking-tight text-[#111111] leading-tight line-clamp-2">
+                            ${item.shortTitle}
+                        </span>
+                    </div>
+                `;
+
+                setupDragAndClick(el, item);
+                canvasArea.appendChild(el);
+            });
+
+            applyPositionsToDOM();
+            lucide.createIcons();
+            updateCounters();
+        }
+
+        function setupDragAndClick(el, item) {
+            let startX = 0, startY = 0;
+            let origLeft = 0, origTop = 0;
+            let isDragging = false;
+            let hasMoved = false;
+
+            const onPointerDown = (e) => {
+                if (e.button !== undefined && e.button !== 0) return;
+                isDragging = true;
+                hasMoved = false;
+                startX = e.clientX;
+                startY = e.clientY;
+                origLeft = parseFloat(el.style.left) || 0;
+                origTop = parseFloat(el.style.top) || 0;
+
+                topZIndex += 1;
+                el.style.zIndex = topZIndex;
+                el.classList.add('dragging');
+                el.setPointerCapture(e.pointerId);
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+
+                if (Math.hypot(dx, dy) > 6) {
+                    hasMoved = true;
+                }
+
+                if (hasMoved) {
+                    const vw = window.innerWidth;
+                    const vh = window.innerHeight;
+                    const rect = el.getBoundingClientRect();
+
+                    const nextLeft = Math.min(Math.max(8, origLeft + dx), vw - rect.width - 8);
+                    const nextTop = Math.min(Math.max(64, origTop + dy), vh - rect.height - 76);
+
+                    el.style.left = `${nextLeft}px`;
+                    el.style.top = `${nextTop}px`;
+                }
+            };
+
+            const onPointerUp = (e) => {
+                if (!isDragging) return;
+                isDragging = false;
+                el.classList.remove('dragging');
+                try { el.releasePointerCapture(e.pointerId); } catch (err) {}
+
+                if (hasMoved) {
+                    const vw = window.innerWidth;
+                    const vh = window.innerHeight;
+                    const isMobile = vw < 640;
+                    const cardW = isMobile ? 122 : 154;
+                    const cardH = isMobile ? 132 : 162;
+                    const finalLeft = parseFloat(el.style.left) || 0;
+                    const finalTop = parseFloat(el.style.top) || 0;
+
+                    state.positions[item.id] = {
+                        ...state.positions[item.id],
+                        xPct: +((finalLeft / vw) * 100).toFixed(2),
+                        yPct: +((finalTop / vh) * 100).toFixed(2),
+                        z: topZIndex
+                    };
+                    if (physicsBodies[item.id]) {
+                        physicsBodies[item.id].x = finalLeft + cardW * 0.5;
+                        physicsBodies[item.id].y = finalTop + cardH * 0.5;
+                    }
+                    saveState();
+                    startPhysicsLoop();
+                } else {
+                    openProductSheet(item);
+                }
+            };
+
+            el.addEventListener('pointerdown', onPointerDown);
+            el.addEventListener('pointermove', onPointerMove);
+            el.addEventListener('pointerup', onPointerUp);
+            el.addEventListener('pointercancel', onPointerUp);
+        }
+
+        /* ============================================================================
+           BOTTOM SHEET DEL PRODUCTE (OBERTURA AL 56% -> EXPANSIÓ EN FER SCROLL)
+           ============================================================================ */
+        function openProductSheet(product) {
+            activeProductId = product.id;
+            const headerTitle = document.getElementById('productSheetHeaderTitle');
+            if (headerTitle) {
+                headerTitle.textContent = product.title;
+                headerTitle.classList.add('opacity-0', 'translate-y-1');
+            }
+            renderProductSheetContent(product);
+            sheetScrollContent.scrollTop = 0;
+            productSheetPanel.style.transform = '';
+            productSheetPanel.style.height = '';
+            productSheetPanel.classList.remove('expanded');
+            productSheetBackdrop.classList.add('open');
+        }
+
+        function closeProductSheet() {
+            productSheetBackdrop.classList.remove('open');
+            productSheetPanel.style.transform = '';
+            productSheetPanel.style.height = '';
+            setTimeout(() => {
+                productSheetPanel.classList.remove('expanded');
+                activeProductId = null;
+            }, 340);
+        }
+
+        function renderProductSheetContent(product) {
+            const isBought = !!state.bought[product.id];
+
+            const priceBlockHtml = product.hasPrice ? `
+                <div class="my-5 p-5 rounded-3xl bg-[#F5F5F7] flex items-center justify-between">
+                    <div>
+                        <span class="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400">${product.priceNote}</span>
+                        <span class="text-3xl sm:text-4xl font-black tracking-tight text-[#111111] mt-0.5 block">${product.price}</span>
+                    </div>
+                    <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center shadow-sm text-[#111111]">
+                        <i data-lucide="tag" class="w-5 h-5 stroke-[2.2]"></i>
+                    </div>
+                </div>
+            ` : `
+                <div class="my-5 p-5 rounded-3xl bg-emerald-50/80 border border-emerald-100 flex items-center justify-between gap-4">
+                    <div>
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-emerald-600">${product.customActionSubtitle}</span>
+                        <span class="text-xl sm:text-2xl font-extrabold tracking-tight text-emerald-950 mt-0.5 block">${product.customActionTitle}</span>
+                    </div>
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
+                        <i data-lucide="shopping-bag" class="w-7 h-7 stroke-[2.2]"></i>
+                    </div>
+                </div>
+            `;
+
+            const specsHtml = product.specs.map(s => `
+                <div class="flex items-center justify-between py-3 border-b border-neutral-100 last:border-none gap-4">
+                    <span class="text-xs font-medium text-neutral-400 shrink-0">${s.label}</span>
+                    <span class="text-xs sm:text-sm font-semibold text-[#111111] text-right">${s.value}</span>
+                </div>
+            `).join('');
+
+            const storesHtml = product.stores.map(store => {
+                const iconSlot = store.iconHtml
+                    ? store.iconHtml
+                    : `<i data-lucide="store" class="w-5 h-5 text-neutral-400 stroke-[2]"></i>`;
+
+                const isPlaceholder = !store.url || store.url === '#';
+
+                return `
+                    <a href="${store.url}" ${isPlaceholder ? 'onclick="return false;"' : 'target="_blank" rel="noopener noreferrer"'}
+                       class="group flex items-center justify-between p-3.5 rounded-2xl bg-[#F5F5F7] hover:bg-neutral-200/75 active:scale-[0.99] transition-all">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            <div class="w-11 h-11 rounded-xl bg-white border border-dashed border-neutral-300 flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                                ${iconSlot}
+                            </div>
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold text-[#111111] truncate">${store.name}</p>
+                                <p class="text-xs text-neutral-400 truncate">${store.subtitle}</p>
+                            </div>
+                        </div>
+                        <div class="w-9 h-9 rounded-full bg-white flex items-center justify-center text-neutral-600 group-hover:translate-x-0.5 transition-transform shrink-0 shadow-2xs">
+                            <i data-lucide="arrow-up-right" class="w-4 h-4 stroke-[2.3]"></i>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+
+            sheetScrollContent.innerHTML = `
+                <div class="flex flex-col items-center text-center pt-1">
+                    <div class="w-28 h-28 sm:w-32 sm:h-32 mb-2">
+                        ${product.svg}
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold ${product.accentBg} ${product.accentText}">
+                        ${product.badge}
+                    </span>
+                    <h3 id="productMainTitle" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111] mt-2.5 leading-tight">
+                        ${product.title}
+                    </h3>
+                </div>
+
+                ${priceBlockHtml}
+
+                <div class="mb-5">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-2 px-1">Descripció i detalls</h4>
+                    <div class="bg-[#F5F5F7]/75 rounded-3xl p-4 sm:p-5">
+                        <p class="text-[13px] sm:text-sm leading-relaxed text-neutral-700 font-medium">
+                            ${product.description}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mb-5">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-2 px-1">Especificacions</h4>
+                    <div class="bg-white border border-neutral-100 rounded-3xl px-4 py-1 shadow-2xs">
+                        ${specsHtml}
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-neutral-400 mb-2.5 px-1">On comprar-ho</h4>
+                    <div class="flex flex-col gap-2.5">
+                        ${storesHtml}
+                    </div>
+                </div>
+
+                <button id="toggleBoughtSheetBtn"
+                    class="w-full py-4 rounded-2xl font-bold text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+                        isBought
+                        ? 'bg-emerald-500 text-white shadow-lg shadow-emerald-500/25'
+                        : 'bg-[#111111] text-white hover:bg-neutral-800 shadow-lg shadow-black/10'
+                    }">
+                    <i data-lucide="${isBought ? 'check-circle-2' : 'circle'}" class="w-5 h-5 stroke-[2.3]"></i>
+                    <span>${isBought ? 'Comprat' : 'Marcar com a comprat'}</span>
+                </button>
+            `;
+
+            lucide.createIcons();
+
+            document.getElementById('toggleBoughtSheetBtn').addEventListener('click', () => {
+                toggleBoughtState(product.id);
+                renderProductSheetContent(product);
+            });
+        }
+
+        /* ============================================================================
+           FÍSICA TÀCTIL ESTIL iOS PER A TOTS DOS BOTTOM SHEETS
+           ============================================================================ */
+        function bindIOSSheetGestures({ panel, scrollArea, dragZone, onClose }) {
+            let touchStartY = 0;
+            let baseHeight = 0;
+            let gestureMode = null;
+
+            const getMidHeight = () => window.innerHeight * 0.56;
+            const getFullHeight = () => window.innerHeight * 0.93;
+
+            const onTouchStart = (e) => {
+                if (e.touches.length !== 1) return;
+                touchStartY = e.touches[0].clientY;
+                baseHeight = panel.getBoundingClientRect().height;
+                gestureMode = null;
+            };
+
+            const onTouchMove = (e) => {
+                if (e.touches.length !== 1) return;
+                const currentY = e.touches[0].clientY;
+                const dy = currentY - touchStartY;
+                const isExpanded = panel.classList.contains('expanded');
+                const startedInHeader = dragZone.contains(e.target);
+
+                if (!gestureMode) {
+                    if (Math.abs(dy) < 5) return;
+
+                    if (startedInHeader) {
+                        gestureMode = dy > 0 ? 'collapse-or-close' : 'expand';
+                    } else if (!isExpanded) {
+                        gestureMode = dy < 0 ? 'expand' : 'collapse-or-close';
+                    } else if (isExpanded && scrollArea.scrollTop <= 0 && dy > 0) {
+                        gestureMode = 'collapse-or-close';
+                    } else {
+                        gestureMode = 'native-scroll';
+                    }
+                }
+
+                if (gestureMode === 'native-scroll') return;
+
+                if (e.cancelable) e.preventDefault();
+                panel.style.transition = 'none';
+
+                const midH = getMidHeight();
+                const fullH = getFullHeight();
+
+                if (gestureMode === 'expand') {
+                    const targetH = Math.min(fullH, Math.max(midH, baseHeight - dy));
+                    panel.style.height = `${targetH}px`;
+                    panel.style.transform = 'translateY(0px)';
+                } else if (gestureMode === 'collapse-or-close') {
+                    const targetH = baseHeight - dy;
+                    if (targetH >= midH) {
+                        panel.style.height = `${targetH}px`;
+                        panel.style.transform = 'translateY(0px)';
+                    } else {
+                        panel.style.height = `${midH}px`;
+                        const dropOffset = Math.max(0, midH - targetH);
+                        panel.style.transform = `translateY(${dropOffset}px)`;
+                    }
+                }
+            };
+
+            const onTouchEnd = (e) => {
+                if (!gestureMode || gestureMode === 'native-scroll') {
+                    gestureMode = null;
+                    return;
+                }
+
+                const endY = e.changedTouches[0].clientY;
+                const dy = endY - touchStartY;
+                const midH = getMidHeight();
+                const fullH = getFullHeight();
+                const currentH = panel.getBoundingClientRect().height;
+
+                panel.style.transition = '';
+                panel.style.height = '';
+                panel.style.transform = '';
+
+                if (gestureMode === 'expand') {
+                    if (dy < -42 || currentH > (midH + fullH) * 0.46) {
+                        panel.classList.add('expanded');
+                    } else {
+                        panel.classList.remove('expanded');
+                    }
+                } else if (gestureMode === 'collapse-or-close') {
+                    const wasExpanded = baseHeight > (midH + fullH) * 0.5;
+                    if (wasExpanded) {
+                        if (dy > 210) {
+                            onClose();
+                        } else if (dy > 42 || currentH < fullH - 45) {
+                            panel.classList.remove('expanded');
+                        } else {
+                            panel.classList.add('expanded');
+                        }
+                    } else {
+                        if (dy > 55) {
+                            onClose();
+                        } else {
+                            panel.classList.remove('expanded');
+                        }
+                    }
+                }
+
+                gestureMode = null;
+            };
+
+            panel.addEventListener('touchstart', onTouchStart, { passive: true });
+            panel.addEventListener('touchmove', onTouchMove, { passive: false });
+            panel.addEventListener('touchend', onTouchEnd, { passive: true });
+
+            dragZone.addEventListener('click', () => {
+                panel.classList.toggle('expanded');
+            });
+
+            scrollArea.addEventListener('wheel', (e) => {
+                if (!panel.classList.contains('expanded') && e.deltaY > 8) {
+                    panel.classList.add('expanded');
+                }
+            }, { passive: true });
+        }
+
+        bindIOSSheetGestures({
+            panel: productSheetPanel,
+            scrollArea: sheetScrollContent,
+            dragZone: sheetDragZone,
+            onClose: closeProductSheet
+        });
+
+        bindIOSSheetGestures({
+            panel: listSheetPanel,
+            scrollArea: listScrollContent,
+            dragZone: listDragZone,
+            onClose: closeListSheet
+        });
+
+        /* ============================================================================
+           BOTTOM SHEET DE LA LLISTA GENERAL
+           ============================================================================ */
+        function openListSheet() {
+            const listHeaderTitle = document.getElementById('listSheetHeaderTitle');
+            if (listHeaderTitle) {
+                listHeaderTitle.classList.add('opacity-0', 'translate-y-1');
+            }
+            renderList();
+            listScrollContent.scrollTop = 0;
+            listSheetPanel.style.transform = '';
+            listSheetPanel.style.height = '';
+            listSheetPanel.classList.remove('expanded');
+            listSheetBackdrop.classList.add('open');
+        }
+
+        function closeListSheet() {
+            listSheetBackdrop.classList.remove('open');
+            listSheetPanel.style.transform = '';
+            listSheetPanel.style.height = '';
+            setTimeout(() => {
+                listSheetPanel.classList.remove('expanded');
+            }, 340);
+        }
+
+        function renderList() {
+            listContainer.innerHTML = '';
+
+            PRODUCTS_DATA.forEach(item => {
+                const isBought = !!state.bought[item.id];
+                const row = document.createElement('div');
+                row.className = `flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
+                    isBought ? 'bg-neutral-50/80 border-neutral-100' : 'bg-[#F5F5F7]/75 border-transparent hover:bg-[#F5F5F7]'
+                }`;
+
+                row.innerHTML = `
+                    <button class="toggle-check-btn flex items-center gap-3.5 text-left flex-1 min-w-0 pr-2">
+                        <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                            isBought ? 'bg-[#111111] text-white' : 'border-2 border-neutral-300 bg-white'
+                        }">
+                            ${isBought ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                        </div>
+                        <div class="w-11 h-11 shrink-0">
+                            ${item.svg}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold leading-snug truncate ${isBought ? 'line-through text-neutral-400' : 'text-[#111111]'}">
+                                ${item.title}
+                            </p>
+                            <span class="text-xs font-medium text-neutral-400">
+                                ${item.hasPrice ? item.price : 'Adopció'}
+                            </span>
+                        </div>
+                    </button>
+
+                    <button class="open-detail-btn w-9 h-9 rounded-full bg-white hover:bg-neutral-200/70 flex items-center justify-center text-neutral-600 shrink-0 transition-colors shadow-2xs" aria-label="Veure detalls">
+                        <i data-lucide="chevron-right" class="w-4 h-4 stroke-[2.3]"></i>
+                    </button>
+                `;
+
+                row.querySelector('.toggle-check-btn').addEventListener('click', () => {
+                    toggleBoughtState(item.id);
+                });
+
+                row.querySelector('.open-detail-btn').addEventListener('click', () => {
+                    closeListSheet();
+                    setTimeout(() => openProductSheet(item), 180);
+                });
+
+                listContainer.appendChild(row);
+            });
+
+            lucide.createIcons();
+            updateCounters();
+        }
+
+        function toggleBoughtState(id) {
+            state.bought[id] = !state.bought[id];
+            saveState();
+
+            const cardEl = document.getElementById(`item-${id}`);
+            if (cardEl) {
+                cardEl.classList.toggle('is-bought', !!state.bought[id]);
+                const inner = cardEl.querySelector('.item-card-inner');
+                const existingBadge = inner.querySelector('.bought-badge-icon');
+                if (state.bought[id] && !existingBadge) {
+                    const badge = document.createElement('div');
+                    badge.className = 'bought-badge-icon absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-[#111111] text-white flex items-center justify-center shadow-sm';
+                    badge.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>';
+                    inner.prepend(badge);
+                } else if (!state.bought[id] && existingBadge) {
+                    existingBadge.remove();
+                }
+            }
+
+            if (listSheetBackdrop.classList.contains('open')) {
+                renderList();
+            } else {
+                lucide.createIcons();
+                updateCounters();
+            }
+        }
+
+        function updateCounters() {
+            const total = PRODUCTS_DATA.length;
+            const boughtCount = PRODUCTS_DATA.filter(i => !!state.bought[i.id]).length;
+            counterPill.textContent = `${boughtCount} / ${total}`;
+            listCounter.textContent = `${boughtCount} / ${total}`;
+            const listInlineCounter = document.getElementById('listInlineCounter');
+            if (listInlineCounter) listInlineCounter.textContent = `${boughtCount} / ${total}`;
+        }
+
+        /* ============================================================================
+           APARICIÓ DEL TÍTOL SUPERIOR NOMÉS QUAN ES FA SCROLL DEL TÍTOL PRINCIPAL
+           ============================================================================ */
+        sheetScrollContent.addEventListener('scroll', () => {
+            const headerTitle = document.getElementById('productSheetHeaderTitle');
+            const mainTitle = document.getElementById('productMainTitle');
+            if (!headerTitle || !mainTitle) return;
+
+            const passedTitle = mainTitle.offsetTop + mainTitle.offsetHeight - 28;
+            if (sheetScrollContent.scrollTop > passedTitle) {
+                headerTitle.classList.remove('opacity-0', 'translate-y-1');
+            } else {
+                headerTitle.classList.add('opacity-0', 'translate-y-1');
+            }
+        }, { passive: true });
+
+        listScrollContent.addEventListener('scroll', () => {
+            const listHeaderTitle = document.getElementById('listSheetHeaderTitle');
+            if (!listHeaderTitle) return;
+
+            if (listScrollContent.scrollTop > 32) {
+                listHeaderTitle.classList.remove('opacity-0', 'translate-y-1');
+            } else {
+                listHeaderTitle.classList.add('opacity-0', 'translate-y-1');
+            }
+        }, { passive: true });
+
+        /* ============================================================================
+           ESDEVENIMENTS GENERALS
+           ============================================================================ */
+        productSheetBackdrop.addEventListener('click', (e) => {
+            if (e.target === productSheetBackdrop) closeProductSheet();
+        });
+
+        document.getElementById('menuBtn').addEventListener('click', openListSheet);
+        listSheetBackdrop.addEventListener('click', (e) => {
+            if (e.target === listSheetBackdrop) closeListSheet();
+        });
+
+        document.getElementById('scatterBtn').addEventListener('click', () => {
+            const diceIcon = document.getElementById('diceIcon');
+            diceIcon.classList.remove('dice-animating');
+            void diceIcon.offsetWidth;
+            diceIcon.classList.add('dice-animating');
+
+            generateScatteredPositions();
+            applyPositionsToDOM();
+            resolveNonOverlappingCollisions(
+                window.innerWidth < 640 ? 122 : 154,
+                window.innerWidth < 640 ? 132 : 162,
+                8 + (window.innerWidth < 640 ? 61 : 77),
+                Math.max(20, window.innerWidth - 8 - (window.innerWidth < 640 ? 61 : 77)),
+                64 + (window.innerWidth < 640 ? 66 : 81),
+                Math.max(80, window.innerHeight - 76 - (window.innerWidth < 640 ? 66 : 81)),
+                0.45
+            );
+            // Petita empenta aleatòria perquè xoquin i llisquin com glaçons en escampar-los
+            PRODUCTS_DATA.forEach(item => {
+                const body = physicsBodies[item.id];
+                if (body) {
+                    body.vx = (Math.random() - 0.5) * 320;
+                    body.vy = (Math.random() - 0.5) * 320;
+                    body.vrot = (Math.random() - 0.5) * 90;
+                }
+            });
+            startPhysicsLoop();
+        });
+
+        window.addEventListener('resize', () => {
+            applyPositionsToDOM();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeProductSheet();
+                closeListSheet();
+            }
+        });
+
+        /* ============================================================================
+           ANIMACIÓ D'ONA SOBRE ELS MINICERCLES DEL FONS
+           ============================================================================ */
+        (function initBackgroundWaveDots() {
+            const canvas = document.getElementById('bgDotsCanvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) return;
+
+            let width = 0;
+            let height = 0;
+            let dpr = 1;
+            const spacing = 26;
+            const baseRadius = 1.15;
+
+            function resizeCanvas() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = Math.floor(width * dpr);
+                canvas.height = Math.floor(height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            function renderWave(now) {
+                const t = now * 0.0014;
+                ctx.clearRect(0, 0, width, height);
+
+                // Transició suau de paleta cromàtica per al fons i els minicercles
+                const hueCycle = (now * 0.008) % 360;
+                const bgHue = (hueCycle + 210) % 360;
+                document.body.style.backgroundColor = `hsl(${bgHue.toFixed(1)}, 38%, 96%)`;
+
+                const cols = Math.ceil(width / spacing) + 2;
+                const rows = Math.ceil(height / spacing) + 2;
+                const centerX = width * (0.5 + 0.18 * Math.cos(t * 0.45));
+                const centerY = height * (0.5 + 0.18 * Math.sin(t * 0.35));
+
+                for (let r = 0; r < rows; r++) {
+                    const y = r * spacing;
+                    for (let c = 0; c < cols; c++) {
+                        const x = c * spacing;
+                        const dist = Math.hypot(x - centerX, y - centerY);
+
+                        // Ona radial combinada amb una ona diagonal suau
+                        const radialWave = Math.sin(dist * 0.022 - t * 2.4);
+                        const diagWave = Math.cos((x + y) * 0.011 - t * 1.3);
+                        const waveValue = radialWave * 0.7 + diagWave * 0.3;
+
+                        // Fa més grans o més petits els cercles dins d'un rang net
+                        const scale = 1 + waveValue * 0.62;
+                        const radius = Math.max(0.45, baseRadius * scale);
+                        const sizeFactor = Math.max(0, Math.min(1, (radius - 0.5) / 1.4));
+                        const alpha = Math.max(0.16, Math.min(0.76, 0.22 + sizeFactor * 0.52));
+                        const dotHue = (hueCycle + waveValue * 36 + (x + y) * 0.03) % 360;
+
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(x, y, radius, 0, Math.PI * 2);
+
+                        // Els cercles més grans reben més color i blor suau a les vores
+                        if (sizeFactor > 0.35) {
+                            ctx.shadowColor = `hsla(${dotHue.toFixed(1)}, 72%, 52%, ${(sizeFactor * 0.7).toFixed(3)})`;
+                            ctx.shadowBlur = 4 + sizeFactor * 14;
+                        } else {
+                            ctx.shadowBlur = 0;
+                        }
+
+                        const lightness = 56 - sizeFactor * 14;
+                        const saturation = 48 + sizeFactor * 28;
+                        ctx.fillStyle = `hsla(${dotHue.toFixed(1)}, ${saturation.toFixed(1)}%, ${lightness.toFixed(1)}%, ${alpha.toFixed(3)})`;
+                        ctx.fill();
+                        ctx.restore();
+                    }
+                }
+
+                requestAnimationFrame(renderWave);
+            }
+
+            requestAnimationFrame(renderWave);
+        })();
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderScatteredItems();
+            syncPhysicsFromPositions();
+        });
+    </script>
+</body>
+</html>
