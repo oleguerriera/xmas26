@@ -2,7 +2,7 @@
 <html lang="ca">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Nadal XMAS</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -21,9 +21,37 @@
             padding: 0;
             width: 100%;
             height: 100%;
+            min-height: 100vh;
+            min-height: 100dvh;
             overflow: hidden;
             background-color: #F5F5F7;
             transition: background-color 1.2s ease;
+        }
+
+        /* Canvas de fons a pantalla completa, incloent zones segures d'iPhone */
+        #bgDotsCanvas {
+            position: fixed;
+            top: calc(-1 * env(safe-area-inset-top, 0px));
+            right: calc(-1 * env(safe-area-inset-right, 0px));
+            bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
+            left: calc(-1 * env(safe-area-inset-left, 0px));
+            width: calc(100vw + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+            height: calc(100dvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Llenç interactiu dins de les zones segures */
+        #canvasArea {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            padding-left: env(safe-area-inset-left, 0px);
+            box-sizing: border-box;
         }
 
         /* Canvas de fons amb minicercles reactius a l'ona */
@@ -217,8 +245,8 @@
     <!-- Fons animat de minicercles amb ona -->
     <canvas id="bgDotsCanvas" aria-hidden="true"></canvas>
 
-    <!-- Capçalera superior minimalista -->
-    <header class="fixed top-0 left-0 right-0 z-30 px-5 pt-5 sm:px-8 sm:pt-7 flex items-center justify-between pointer-events-none">
+    <!-- Capçalera superior dins de la zona segura -->
+    <header class="fixed top-0 left-0 right-0 z-30 px-5 pt-5 sm:px-8 sm:pt-7 flex items-center justify-between pointer-events-none" style="padding-top: calc(1.25rem + env(safe-area-inset-top, 0px)); padding-left: calc(1.25rem + env(safe-area-inset-left, 0px)); padding-right: calc(1.25rem + env(safe-area-inset-right, 0px));">
         <div class="flex items-center gap-3 pointer-events-auto">
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111]">Nadal XMAS</h1>
             <span id="counterPill" class="ios-glass px-3 py-1 rounded-full text-xs font-bold tracking-tight text-neutral-700">
@@ -230,8 +258,8 @@
     <!-- Llenç principal interactiu -->
     <main id="canvasArea" class="relative w-full h-full overflow-hidden"></main>
 
-    <!-- Botons flotants inferiors (Dau + Llista) -->
-    <div class="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-30 flex items-center gap-2.5">
+    <!-- Botons flotants inferiors dins de la zona segura -->
+    <div class="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-30 flex items-center gap-2.5" style="bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); right: calc(1.25rem + env(safe-area-inset-right, 0px));">
         <button id="scatterBtn" aria-label="Escampar" class="ios-glass w-12 h-12 rounded-full flex items-center justify-center text-[#111111] hover:scale-105 active:scale-95 transition-transform">
             <i id="diceIcon" data-lucide="dices" class="w-5 h-5 stroke-[2.2]"></i>
         </button>
@@ -915,15 +943,20 @@
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             const isMobile = vw < 640;
+            const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+            const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
             const cardW = isMobile ? 122 : 154;
             const cardH = isMobile ? 132 : 162;
 
-            PRODUCTS_DATA.forEach((item, idx) => {
-                const pos = state.positions[item.id] || { xPct: 20, yPct: 20, rot: 0, z: idx + 2 };
-                const maxLeft = Math.max(10, vw - cardW - 10);
-                const maxTop = Math.max(68, vh - cardH - 80);
-                const left = Math.min(Math.max(10, (pos.xPct / 100) * vw), maxLeft);
-                const top = Math.min(Math.max(68, (pos.yPct / 100) * vh), maxTop);
+            const minX = 8 + cardW * 0.5;
+            const maxX = Math.max(minX + 10, vw - 8 - cardW * 0.5);
+            const minY = 64 + safeTop + cardH * 0.5;
+            const maxY = Math.max(minY + 10, vh - 76 - safeBottom - cardH * 0.5);
+
+            PRODUCTS_DATA.forEach(item => {
+                const pos = state.positions[item.id] || { xPct: 20, yPct: 20, rot: 0 };
+                const left = Math.min(Math.max(minX - cardW * 0.5, (pos.xPct / 100) * vw), maxX - cardW * 0.5);
+                const top = Math.min(Math.max(minY - cardH * 0.5, (pos.yPct / 100) * vh), maxY - cardH * 0.5);
                 const el = document.getElementById(`item-${item.id}`);
                 const r = getItemRadius(el);
 
@@ -948,17 +981,18 @@
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             const isMobile = vw < 640;
+            const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+            const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
             const cardW = isMobile ? 122 : 154;
             const cardH = isMobile ? 132 : 162;
 
             const minX = 8 + cardW * 0.5;
             const maxX = Math.max(minX + 10, vw - 8 - cardW * 0.5);
-            const minY = 64 + cardH * 0.5;
-            const maxY = Math.max(minY + 10, vh - 76 - cardH * 0.5);
+            const minY = 64 + safeTop + cardH * 0.5;
+            const maxY = Math.max(minY + 10, vh - 76 - safeBottom - cardH * 0.5);
 
             const friction = 0.9965; // Lliscament continu i clar tipus glaç sobre superfície llisa
             const restitution = 0.45; // Rebot net en xocar entre cubs
-            const accelScale = 2400; // Empenta ferma cap a on s'inclina el mòbil
 
             let anyMoving = false;
 
@@ -1063,13 +1097,15 @@
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             const isMobile = vw < 640;
+            const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+            const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
 
             const cardW = isMobile ? 122 : 154;
             const cardH = isMobile ? 132 : 162;
 
             const padX = isMobile ? 14 : 44;
-            const padTop = isMobile ? 76 : 92;
-            const padBottom = isMobile ? 94 : 104;
+            const padTop = (isMobile ? 76 : 92) + safeTop;
+            const padBottom = (isMobile ? 94 : 104) + safeBottom;
 
             const usableW = Math.max(120, vw - padX * 2 - cardW);
             const usableH = Math.max(120, vh - padTop - padBottom - cardH);
@@ -1121,6 +1157,8 @@
             const vw = window.innerWidth;
             const vh = window.innerHeight;
             const isMobile = vw < 640;
+            const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
+            const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
             const cardW = isMobile ? 122 : 154;
             const cardH = isMobile ? 132 : 162;
 
@@ -1129,11 +1167,11 @@
                 const pos = state.positions[item.id];
                 if (!el || !pos) return;
 
-                const maxLeft = Math.max(10, vw - cardW - 10);
-                const maxTop = Math.max(68, vh - cardH - 80);
+                const maxLeft = Math.max(10 + padXSafe(), vw - cardW - 10);
+                const maxTop = Math.max(68 + safeTop, vh - cardH - 80 - safeBottom);
 
                 const left = Math.min(Math.max(10, (pos.xPct / 100) * vw), maxLeft);
-                const top = Math.min(Math.max(68, (pos.yPct / 100) * vh), maxTop);
+                const top = Math.min(Math.max(68 + safeTop, (pos.yPct / 100) * vh), maxTop);
 
                 el.style.left = `${left}px`;
                 el.style.top = `${top}px`;
@@ -1141,6 +1179,10 @@
                 el.style.zIndex = pos.z || 2;
             });
             syncPhysicsFromPositions();
+        }
+
+        function padXSafe() {
+            return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sal')) || 0;
         }
 
         /* ============================================================================
@@ -1753,8 +1795,9 @@
 
             function resizeCanvas() {
                 dpr = Math.min(window.devicePixelRatio || 1, 2);
-                width = window.innerWidth;
-                height = window.innerHeight;
+                const rect = canvas.getBoundingClientRect();
+                width = Math.max(window.innerWidth, Math.ceil(rect.width || window.innerWidth));
+                height = Math.max(window.innerHeight, Math.ceil(rect.height || window.innerHeight));
                 canvas.width = Math.floor(width * dpr);
                 canvas.height = Math.floor(height * dpr);
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1822,6 +1865,19 @@
         })();
 
         window.addEventListener('DOMContentLoaded', () => {
+            const probe = document.createElement('div');
+            probe.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);pointer-events:none;visibility:hidden;';
+            document.body.appendChild(probe);
+            const syncSafeVars = () => {
+                const r = probe.getBoundingClientRect();
+                const root = document.documentElement.style;
+                root.setProperty('--sat', `${Math.max(0, r.top)}px`);
+                root.setProperty('--sab', `${Math.max(0, window.innerHeight - r.bottom)}px`);
+                root.setProperty('--sal', `${Math.max(0, r.left)}px`);
+                root.setProperty('--sar', `${Math.max(0, window.innerWidth - r.right)}px`);
+            };
+            syncSafeVars();
+            window.addEventListener('resize', syncSafeVars);
             renderScatteredItems();
             syncPhysicsFromPositions();
         });
