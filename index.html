@@ -16,52 +16,64 @@
             user-select: none;
         }
 
-        body, html {
-            margin: 0;
-            padding: 0;
+        :root {
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+            --sal: env(safe-area-inset-left, 0px);
+            --sar: env(safe-area-inset-right, 0px);
+            --app-vh: 100vh;
+            --app-vh: 100dvh;
+            --sheet-mid-height: 56vh;
+            --sheet-mid-height: 56dvh;
+            --sheet-full-height: 93vh;
+            --sheet-full-height: 93dvh;
+        }
+
+        html {
             width: 100%;
             height: 100%;
-            min-height: 100vh;
-            min-height: 100dvh;
+            background-color: #F5F5F7;
+            overscroll-behavior: none;
+            -webkit-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+        }
+
+        body {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: var(--app-vh);
+            min-height: var(--app-vh);
+            margin: 0;
+            padding: 0;
             overflow: hidden;
+            overscroll-behavior: none;
             background-color: #F5F5F7;
             transition: background-color 1.2s ease;
         }
 
-        /* Canvas de fons a pantalla completa, incloent zones segures d'iPhone */
-        #bgDotsCanvas {
-            position: fixed;
-            top: calc(-1 * env(safe-area-inset-top, 0px));
-            right: calc(-1 * env(safe-area-inset-right, 0px));
-            bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
-            left: calc(-1 * env(safe-area-inset-left, 0px));
-            width: calc(100vw + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
-            height: calc(100dvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px));
-            z-index: 0;
-            pointer-events: none;
-        }
-
-        /* Llenç interactiu dins de les zones segures */
-        #canvasArea {
-            position: relative;
-            z-index: 2;
-            width: 100%;
-            height: 100%;
-            padding-top: env(safe-area-inset-top, 0px);
-            padding-right: env(safe-area-inset-right, 0px);
-            padding-bottom: env(safe-area-inset-bottom, 0px);
-            padding-left: env(safe-area-inset-left, 0px);
-            box-sizing: border-box;
-        }
-
-        /* Canvas de fons amb minicercles reactius a l'ona */
+        /* Fons a pantalla completa; el fons sí que cobreix les zones no segures. */
         #bgDotsCanvas {
             position: fixed;
             inset: 0;
             width: 100%;
-            height: 100%;
+            height: var(--app-vh);
             z-index: 0;
             pointer-events: none;
+        }
+
+        /* Llenç interactiu dins de les zones segures. */
+        #canvasArea {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: var(--app-vh);
+            min-height: var(--app-vh);
+            padding-top: var(--sat);
+            padding-right: var(--sar);
+            padding-bottom: var(--sab);
+            padding-left: var(--sal);
+            box-sizing: border-box;
         }
 
         /* Elements 3D escampats */
@@ -168,6 +180,39 @@
                 0 10px 22px -5px rgba(0, 0, 0, 0.08);
         }
 
+        /* En pantalles petites el vidre és menys translúcid: el text de les
+           cartes del darrere no ha de travessar la carta superior. */
+        @media (max-width: 639px), (max-height: 520px) and (orientation: landscape) {
+            .scattered-item .item-card-inner {
+                background: linear-gradient(
+                    145deg,
+                    rgba(255, 255, 255, 0.94) 0%,
+                    rgba(255, 255, 255, 0.82) 48%,
+                    rgba(255, 255, 255, 0.9) 100%
+                );
+                backdrop-filter: blur(16px) saturate(155%);
+                -webkit-backdrop-filter: blur(16px) saturate(155%);
+            }
+
+            .scattered-item .item-card-inner::before {
+                opacity: 0.58;
+            }
+        }
+
+        /* Targetes més petites en pantalles baixes o molt estretes. */
+        @media (max-width: 359px), (max-height: 520px) and (orientation: landscape) {
+            .scattered-item .item-card-inner {
+                padding: 10px;
+                border-radius: 20px;
+            }
+
+            .scattered-item .product-card-visual {
+                width: 68px;
+                height: 68px;
+                margin-bottom: 4px;
+            }
+        }
+
         /* Vidre esmerilat estil Apple/iOS */
         .ios-glass {
             background: rgba(255, 255, 255, 0.84);
@@ -179,6 +224,13 @@
 
         /* Bottom Sheet 56vh -> 93vh amb física spring */
         .bottom-sheet-backdrop {
+            top: 0;
+            right: 0;
+            bottom: auto;
+            left: 0;
+            width: 100%;
+            height: var(--app-vh);
+            overflow: hidden;
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.32s ease;
@@ -189,9 +241,8 @@
         }
 
         .bottom-sheet-panel {
-            height: 56vh;
-            height: 56dvh;
-            max-height: none;
+            height: var(--sheet-mid-height);
+            max-height: var(--app-vh);
             border-top-left-radius: 28px;
             border-top-right-radius: 28px;
             transform: translateY(105%);
@@ -199,21 +250,81 @@
             will-change: transform, height;
         }
         .bottom-sheet-panel.expanded {
-            height: 93vh;
-            height: 93dvh;
+            height: var(--sheet-full-height);
         }
         .bottom-sheet-backdrop.open .bottom-sheet-panel {
             transform: translateY(0%);
         }
 
-        /* Bloqueja el scroll intern fins que el sheet estigui completament expandit */
+        /* Títol flotant amb fade suau, llegible també en pantalles petites. */
+        .sheet-header-title {
+            opacity: 0;
+            transform: translateY(4px);
+            transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: opacity, transform;
+        }
+        .sheet-header-title.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Degradat curt: evita que esbleixi el text quan es fa scroll. */
+        .sheet-fade {
+            position: absolute;
+            z-index: 0;
+            left: 0;
+            right: 0;
+            bottom: -22px;
+            height: 22px;
+            pointer-events: none;
+            background: linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0.98) 0%,
+                rgba(255, 255, 255, 0.84) 52%,
+                rgba(255, 255, 255, 0) 100%
+            );
+        }
+
+        /* Bloqueja el scroll intern fins que el sheet estigui completament expandit. */
         .sheet-scroll-area {
             overflow-y: hidden;
             touch-action: none;
+            -webkit-overflow-scrolling: touch;
         }
         .bottom-sheet-panel.expanded .sheet-scroll-area {
             overflow-y: auto;
             touch-action: pan-y;
+        }
+
+        /* Capçaleres i contingut: mai hauran de quedar sota la Dynamic Island
+           ni sobre l'indicador d'inici d'iOS. */
+        .sheet-drag-zone {
+            padding-left: max(1.5rem, var(--sal));
+            padding-right: max(1.5rem, var(--sar));
+        }
+        .sheet-scroll-area.sheet-scroll-area {
+            padding-left: max(1.5rem, var(--sal));
+            padding-right: max(1.5rem, var(--sar));
+            padding-bottom: calc(2.5rem + var(--sab));
+        }
+
+        @media (max-width: 639px) {
+            .sheet-fade {
+                bottom: -16px;
+                height: 16px;
+                background: linear-gradient(
+                    to bottom,
+                    rgba(255, 255, 255, 0.96) 0%,
+                    rgba(255, 255, 255, 0.68) 58%,
+                    rgba(255, 255, 255, 0) 100%
+                );
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .sheet-header-title {
+                transition: none;
+            }
         }
 
         /* Scrollbar net */
@@ -246,7 +357,7 @@
     <canvas id="bgDotsCanvas" aria-hidden="true"></canvas>
 
     <!-- Capçalera superior dins de la zona segura -->
-    <header class="fixed top-0 left-0 right-0 z-30 px-5 pt-5 sm:px-8 sm:pt-7 flex items-center justify-between pointer-events-none" style="padding-top: calc(1.25rem + env(safe-area-inset-top, 0px)); padding-left: calc(1.25rem + env(safe-area-inset-left, 0px)); padding-right: calc(1.25rem + env(safe-area-inset-right, 0px));">
+    <header class="fixed top-0 left-0 right-0 z-30 px-5 pt-5 sm:px-8 sm:pt-7 flex items-center justify-between pointer-events-none" style="padding-top: calc(1.5rem + env(safe-area-inset-top, 0px)); padding-left: calc(2rem + env(safe-area-inset-left, 0px)); padding-right: calc(2rem + env(safe-area-inset-right, 0px));">
         <div class="flex items-center gap-3 pointer-events-auto">
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111]">Nadal XMAS</h1>
             <span id="counterPill" class="ios-glass px-3 py-1 rounded-full text-xs font-bold tracking-tight text-neutral-700">
@@ -259,7 +370,7 @@
     <main id="canvasArea" class="relative w-full h-full overflow-hidden"></main>
 
     <!-- Botons flotants inferiors dins de la zona segura -->
-    <div class="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-30 flex items-center gap-2.5" style="bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); right: calc(1.25rem + env(safe-area-inset-right, 0px));">
+    <div class="fixed bottom-6 right-5 sm:bottom-8 sm:right-8 z-30 flex items-center gap-2.5" style="bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px)); right: calc(1.5rem + env(safe-area-inset-right, 0px));">
         <button id="scatterBtn" aria-label="Escampar" class="ios-glass w-12 h-12 rounded-full flex items-center justify-center text-[#111111] hover:scale-105 active:scale-95 transition-transform">
             <i id="diceIcon" data-lucide="dices" class="w-5 h-5 stroke-[2.2]"></i>
         </button>
@@ -274,13 +385,13 @@
     <div id="productSheetBackdrop" class="bottom-sheet-backdrop fixed inset-0 z-50 bg-black/25 backdrop-blur-[3px] flex items-end justify-center">
         <div id="productSheetPanel" class="bottom-sheet-panel relative w-full max-w-[540px] bg-white/95 backdrop-blur-2xl border-t border-x border-white shadow-[0_-20px_60px_-15px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden">
             
-            <!-- Capçalera fixa amb tirador gris, títol ocult fins a fer scroll i fade potent -->
-            <div id="sheetDragZone" class="relative z-20 pt-3 pb-2.5 px-6 shrink-0 cursor-grab active:cursor-grabbing bg-white">
+            <!-- Capçalera fixa amb tirador gris, títol ocult fins a fer scroll i fade curt -->
+            <div id="sheetDragZone" class="sheet-drag-zone relative z-20 pt-3 pb-2.5 px-6 shrink-0 cursor-grab active:cursor-grabbing bg-white">
                 <div class="w-10 h-1.5 rounded-full bg-neutral-300 mx-auto mb-2"></div>
                 <div class="h-5 flex items-center justify-center">
-                    <h2 id="productSheetHeaderTitle" class="text-[15px] font-bold tracking-tight text-[#111111] text-center truncate px-4 opacity-0 translate-y-1 transition-all duration-200 pointer-events-none"></h2>
+                    <h2 id="productSheetHeaderTitle" class="sheet-header-title relative z-10 text-[15px] font-bold tracking-tight text-[#111111] text-center truncate px-4 pointer-events-none"></h2>
                 </div>
-                <div class="pointer-events-none absolute left-0 right-0 -bottom-11 h-11 bg-gradient-to-b from-white via-white/90 to-transparent"></div>
+                <div class="sheet-fade"></div>
             </div>
 
             <!-- Contingut intern amb scroll fluid -->
@@ -292,16 +403,16 @@
     <div id="listSheetBackdrop" class="bottom-sheet-backdrop fixed inset-0 z-50 bg-black/25 backdrop-blur-[3px] flex items-end justify-center">
         <div id="listSheetPanel" class="bottom-sheet-panel relative w-full max-w-[540px] bg-white/95 backdrop-blur-2xl border-t border-x border-white shadow-[0_-20px_60px_-15px_rgba(0,0,0,0.18)] flex flex-col overflow-hidden">
             
-            <!-- Capçalera fixa amb tirador gris, títol ocult fins a fer scroll i fade potent -->
-            <div id="listDragZone" class="relative z-20 pt-3 pb-2.5 px-6 shrink-0 cursor-grab active:cursor-grabbing bg-white">
+            <!-- Capçalera fixa amb tirador gris, títol ocult fins a fer scroll i fade curt -->
+            <div id="listDragZone" class="sheet-drag-zone relative z-20 pt-3 pb-2.5 px-6 shrink-0 cursor-grab active:cursor-grabbing bg-white">
                 <div class="w-10 h-1.5 rounded-full bg-neutral-300 mx-auto mb-2"></div>
                 <div class="h-5 flex items-center justify-center">
-                    <div id="listSheetHeaderTitle" class="flex items-center justify-center gap-2 opacity-0 translate-y-1 transition-all duration-200 pointer-events-none">
+                    <div id="listSheetHeaderTitle" class="sheet-header-title relative z-10 flex items-center justify-center gap-2 pointer-events-none">
                         <h2 class="text-[15px] font-bold tracking-tight text-[#111111]">Nadal XMAS</h2>
                         <span id="listCounter" class="px-2 py-0.5 rounded-full bg-black/[0.06] text-[11px] font-bold text-neutral-600">0 / 7</span>
                     </div>
                 </div>
-                <div class="pointer-events-none absolute left-0 right-0 -bottom-11 h-11 bg-gradient-to-b from-white via-white/90 to-transparent"></div>
+                <div class="sheet-fade"></div>
             </div>
 
             <!-- Llista de productes -->
@@ -840,6 +951,63 @@
         const listScrollContent = document.getElementById('listScrollContent');
         const listDragZone = document.getElementById('listDragZone');
 
+        /* ============================================================================
+           VIEWPORT IOS SAFARI / ZONES SEGURES
+           ============================================================================ */
+        function getSafeInsets() {
+            const styles = getComputedStyle(document.documentElement);
+            return {
+                top: parseFloat(styles.getPropertyValue('--sat')) || 0,
+                bottom: parseFloat(styles.getPropertyValue('--sab')) || 0,
+                left: parseFloat(styles.getPropertyValue('--sal')) || 0,
+                right: parseFloat(styles.getPropertyValue('--sar')) || 0
+            };
+        }
+
+        function getViewportMetrics() {
+            const viewport = window.visualViewport;
+            return {
+                width: Math.round(viewport ? viewport.width : window.innerWidth),
+                height: Math.round(viewport ? viewport.height : window.innerHeight)
+            };
+        }
+
+        function getCardDimensions(width, height) {
+            const isShortLandscape = height <= 520 && width > height;
+            const isNarrowPhone = width <= 359;
+
+            if (isShortLandscape || isNarrowPhone) {
+                return { cardW: 108, cardH: 120 };
+            }
+
+            return {
+                cardW: width < 640 ? 122 : 154,
+                cardH: width < 640 ? 132 : 162
+            };
+        }
+
+        function syncViewportMetrics() {
+            const { width, height } = getViewportMetrics();
+            const safe = getSafeInsets();
+            const root = document.documentElement.style;
+            const midHeight = Math.round(height * 0.56);
+            const fullHeight = width < 640
+                ? Math.max(midHeight, height - safe.top - 8)
+                : Math.round(height * 0.93);
+
+            root.setProperty('--app-vh', `${height}px`);
+            root.setProperty('--sheet-mid-height', `${midHeight}px`);
+            root.setProperty('--sheet-full-height', `${fullHeight}px`);
+
+            // Evita que Safari deixi la documentació desplaçada després de
+            //OIDIR-la o de prémer la barra d'adreces.
+            if (window.scrollX !== 0 || window.scrollY !== 0) {
+                window.scrollTo(0, 0);
+            }
+
+            return { width, height, safe };
+        }
+
         let activeProductId = null;
         let topZIndex = 10;
 
@@ -853,7 +1021,7 @@
         function getItemRadius(el) {
             const rect = el ? el.getBoundingClientRect() : null;
             if (rect && rect.width > 0) return rect.width * 0.54;
-            return window.innerWidth < 640 ? 66 : 84;
+            return getViewportMetrics().width < 640 ? 66 : 84;
         }
 
         function resolveNonOverlappingCollisions(cardW, cardH, minX, maxX, minY, maxY, restitution) {
@@ -940,16 +1108,17 @@
         }
 
         function syncPhysicsFromPositions() {
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            const isMobile = vw < 640;
-            const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-            const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-            const cardW = isMobile ? 122 : 154;
-            const cardH = isMobile ? 132 : 162;
+            const { width: vw, height: vh } = getViewportMetrics();
+            const {
+                top: safeTop,
+                bottom: safeBottom,
+                left: safeLeft,
+                right: safeRight
+            } = getSafeInsets();
+            const { cardW, cardH } = getCardDimensions(vw, vh);
 
-            const minX = 8 + cardW * 0.5;
-            const maxX = Math.max(minX + 10, vw - 8 - cardW * 0.5);
+            const minX = 8 + safeLeft + cardW * 0.5;
+            const maxX = Math.max(minX + 10, vw - 8 - safeRight - cardW * 0.5);
             const minY = 64 + safeTop + cardH * 0.5;
             const maxY = Math.max(minY + 10, vh - 76 - safeBottom - cardH * 0.5);
 
@@ -978,16 +1147,17 @@
             lastPhysicsTime = now;
             const dt = Math.min(rawDt, 0.032);
 
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            const isMobile = vw < 640;
-            const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-            const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-            const cardW = isMobile ? 122 : 154;
-            const cardH = isMobile ? 132 : 162;
+            const { width: vw, height: vh } = getViewportMetrics();
+            const {
+                top: safeTop,
+                bottom: safeBottom,
+                left: safeLeft,
+                right: safeRight
+            } = getSafeInsets();
+            const { cardW, cardH } = getCardDimensions(vw, vh);
 
-            const minX = 8 + cardW * 0.5;
-            const maxX = Math.max(minX + 10, vw - 8 - cardW * 0.5);
+            const minX = 8 + safeLeft + cardW * 0.5;
+            const maxX = Math.max(minX + 10, vw - 8 - safeRight - cardW * 0.5);
             const minY = 64 + safeTop + cardH * 0.5;
             const maxY = Math.max(minY + 10, vh - 76 - safeBottom - cardH * 0.5);
 
@@ -1094,32 +1264,37 @@
            DISTRIBUCIÓ SENSE SOLAPAMENTS
            ============================================================================ */
         function generateScatteredPositions() {
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
+            const { width: vw, height: vh } = getViewportMetrics();
+            const {
+                top: safeTop,
+                bottom: safeBottom,
+                left: safeLeft,
+                right: safeRight
+            } = getSafeInsets();
+
+            const { cardW, cardH } = getCardDimensions(vw, vh);
+
             const isMobile = vw < 640;
-            const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-            const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
+            const isShortLandscape = vh <= 520 && vw > vh;
+            const basePadX = isShortLandscape ? 24 : (isMobile ? 14 : 44);
+            const padLeft = basePadX + safeLeft;
+            const padRight = basePadX + safeRight;
+            const padTop = (isShortLandscape ? 54 : (isMobile ? 76 : 92)) + safeTop;
+            const padBottom = (isShortLandscape ? 58 : (isMobile ? 94 : 104)) + safeBottom;
 
-            const cardW = isMobile ? 122 : 154;
-            const cardH = isMobile ? 132 : 162;
-
-            const padX = isMobile ? 14 : 44;
-            const padTop = (isMobile ? 76 : 92) + safeTop;
-            const padBottom = (isMobile ? 94 : 104) + safeBottom;
-
-            const usableW = Math.max(120, vw - padX * 2 - cardW);
+            const usableW = Math.max(120, vw - padLeft - padRight - cardW);
             const usableH = Math.max(120, vh - padTop - padBottom - cardH);
 
             const placed = [];
             const newPositions = {};
 
             PRODUCTS_DATA.forEach((item, index) => {
-                let bestX = padX;
+                let bestX = padLeft;
                 let bestY = padTop;
                 let bestMinDist = -1;
 
                 for (let attempt = 0; attempt < 95; attempt++) {
-                    const candidateX = padX + Math.random() * usableW;
+                    const candidateX = padLeft + Math.random() * usableW;
                     const candidateY = padTop + Math.random() * usableH;
 
                     let minDist = Infinity;
@@ -1154,23 +1329,24 @@
         }
 
         function applyPositionsToDOM() {
-            const vw = window.innerWidth;
-            const vh = window.innerHeight;
-            const isMobile = vw < 640;
-            const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0;
-            const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0;
-            const cardW = isMobile ? 122 : 154;
-            const cardH = isMobile ? 132 : 162;
+            const { width: vw, height: vh } = getViewportMetrics();
+            const {
+                top: safeTop,
+                bottom: safeBottom,
+                left: safeLeft,
+                right: safeRight
+            } = getSafeInsets();
+            const { cardW, cardH } = getCardDimensions(vw, vh);
 
             PRODUCTS_DATA.forEach(item => {
                 const el = document.getElementById(`item-${item.id}`);
                 const pos = state.positions[item.id];
                 if (!el || !pos) return;
 
-                const maxLeft = Math.max(10 + padXSafe(), vw - cardW - 10);
+                const maxLeft = Math.max(10 + safeLeft, vw - cardW - 10 - safeRight);
                 const maxTop = Math.max(68 + safeTop, vh - cardH - 80 - safeBottom);
 
-                const left = Math.min(Math.max(10, (pos.xPct / 100) * vw), maxLeft);
+                const left = Math.min(Math.max(10 + safeLeft, (pos.xPct / 100) * vw), maxLeft);
                 const top = Math.min(Math.max(68 + safeTop, (pos.yPct / 100) * vh), maxTop);
 
                 el.style.left = `${left}px`;
@@ -1181,8 +1357,34 @@
             syncPhysicsFromPositions();
         }
 
-        function padXSafe() {
-            return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sal')) || 0;
+        function applyPhysicsPositionsToDOM(cardW, cardH) {
+            PRODUCTS_DATA.forEach(item => {
+                const el = document.getElementById(`item-${item.id}`);
+                const body = physicsBodies[item.id];
+                if (!el || !body || el.classList.contains('dragging')) return;
+
+                el.style.left = `${body.x - cardW * 0.5}px`;
+                el.style.top = `${body.y - cardH * 0.5}px`;
+                el.style.transform = `rotate(${body.rot.toFixed(1)}deg)`;
+            });
+        }
+
+        function resolveLayoutCollisions() {
+            const { width, height } = getViewportMetrics();
+            const safe = getSafeInsets();
+            const { cardW, cardH } = getCardDimensions(width, height);
+
+            resolveNonOverlappingCollisions(
+                cardW,
+                cardH,
+                8 + safe.left + cardW * 0.5,
+                Math.max(20, width - 8 - safe.right - cardW * 0.5),
+                64 + safe.top + cardH * 0.5,
+                Math.max(80, height - 76 - safe.bottom - cardH * 0.5),
+                0.45
+            );
+
+            applyPhysicsPositionsToDOM(cardW, cardH);
         }
 
         /* ============================================================================
@@ -1195,11 +1397,15 @@
                 generateScatteredPositions();
             }
 
+            const { width, height } = getViewportMetrics();
+            const { cardW } = getCardDimensions(width, height);
+
             PRODUCTS_DATA.forEach(item => {
                 const isBought = !!state.bought[item.id];
                 const el = document.createElement('div');
                 el.id = `item-${item.id}`;
-                el.className = `scattered-item w-[122px] sm:w-[154px] ${isBought ? 'is-bought' : ''}`;
+                el.className = `scattered-item ${isBought ? 'is-bought' : ''}`;
+                el.style.width = `${cardW}px`;
 
                 el.innerHTML = `
                     <div class="item-card-inner p-3 sm:p-4 flex flex-col items-center text-center relative">
@@ -1208,7 +1414,7 @@
                                 <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
                             </div>
                         ` : ''}
-                        <div class="w-20 h-20 sm:w-24 sm:h-24 mb-1.5 pointer-events-none">
+                        <div class="product-card-visual w-20 h-20 sm:w-24 sm:h-24 mb-1.5 pointer-events-none">
                             ${item.svg}
                         </div>
                         <span class="text-[11px] sm:text-xs font-bold tracking-tight text-[#111111] leading-tight line-clamp-2">
@@ -1257,12 +1463,18 @@
                 }
 
                 if (hasMoved) {
-                    const vw = window.innerWidth;
-                    const vh = window.innerHeight;
+                    const { width: vw, height: vh } = getViewportMetrics();
+                    const safe = getSafeInsets();
                     const rect = el.getBoundingClientRect();
 
-                    const nextLeft = Math.min(Math.max(8, origLeft + dx), vw - rect.width - 8);
-                    const nextTop = Math.min(Math.max(64, origTop + dy), vh - rect.height - 76);
+                    const nextLeft = Math.min(
+                        Math.max(8 + safe.left, origLeft + dx),
+                        vw - rect.width - 8 - safe.right
+                    );
+                    const nextTop = Math.min(
+                        Math.max(64 + safe.top, origTop + dy),
+                        vh - rect.height - 76 - safe.bottom
+                    );
 
                     el.style.left = `${nextLeft}px`;
                     el.style.top = `${nextTop}px`;
@@ -1276,11 +1488,8 @@
                 try { el.releasePointerCapture(e.pointerId); } catch (err) {}
 
                 if (hasMoved) {
-                    const vw = window.innerWidth;
-                    const vh = window.innerHeight;
-                    const isMobile = vw < 640;
-                    const cardW = isMobile ? 122 : 154;
-                    const cardH = isMobile ? 132 : 162;
+                    const { width: vw, height: vh } = getViewportMetrics();
+                    const { cardW, cardH } = getCardDimensions(vw, vh);
                     const finalLeft = parseFloat(el.style.left) || 0;
                     const finalTop = parseFloat(el.style.top) || 0;
 
@@ -1315,7 +1524,7 @@
             const headerTitle = document.getElementById('productSheetHeaderTitle');
             if (headerTitle) {
                 headerTitle.textContent = product.title;
-                headerTitle.classList.add('opacity-0', 'translate-y-1');
+                headerTitle.classList.remove('is-visible');
             }
             renderProductSheetContent(product);
             sheetScrollContent.scrollTop = 0;
@@ -1458,8 +1667,15 @@
             let baseHeight = 0;
             let gestureMode = null;
 
-            const getMidHeight = () => window.innerHeight * 0.56;
-            const getFullHeight = () => window.innerHeight * 0.93;
+            const getMidHeight = () => getViewportMetrics().height * 0.56;
+            const getFullHeight = () => {
+                const { width, height } = getViewportMetrics();
+                const safe = getSafeInsets();
+                const midHeight = height * 0.56;
+                return width < 640
+                    ? Math.max(midHeight, height - safe.top - 8)
+                    : height * 0.93;
+            };
 
             const onTouchStart = (e) => {
                 if (e.touches.length !== 1) return;
@@ -1593,7 +1809,7 @@
         function openListSheet() {
             const listHeaderTitle = document.getElementById('listSheetHeaderTitle');
             if (listHeaderTitle) {
-                listHeaderTitle.classList.add('opacity-0', 'translate-y-1');
+                listHeaderTitle.classList.remove('is-visible');
             }
             renderList();
             listScrollContent.scrollTop = 0;
@@ -1709,9 +1925,9 @@
 
             const passedTitle = mainTitle.offsetTop + mainTitle.offsetHeight - 28;
             if (sheetScrollContent.scrollTop > passedTitle) {
-                headerTitle.classList.remove('opacity-0', 'translate-y-1');
+                headerTitle.classList.add('is-visible');
             } else {
-                headerTitle.classList.add('opacity-0', 'translate-y-1');
+                headerTitle.classList.remove('is-visible');
             }
         }, { passive: true });
 
@@ -1720,9 +1936,9 @@
             if (!listHeaderTitle) return;
 
             if (listScrollContent.scrollTop > 32) {
-                listHeaderTitle.classList.remove('opacity-0', 'translate-y-1');
+                listHeaderTitle.classList.add('is-visible');
             } else {
-                listHeaderTitle.classList.add('opacity-0', 'translate-y-1');
+                listHeaderTitle.classList.remove('is-visible');
             }
         }, { passive: true });
 
@@ -1746,15 +1962,7 @@
 
             generateScatteredPositions();
             applyPositionsToDOM();
-            resolveNonOverlappingCollisions(
-                window.innerWidth < 640 ? 122 : 154,
-                window.innerWidth < 640 ? 132 : 162,
-                8 + (window.innerWidth < 640 ? 61 : 77),
-                Math.max(20, window.innerWidth - 8 - (window.innerWidth < 640 ? 61 : 77)),
-                64 + (window.innerWidth < 640 ? 66 : 81),
-                Math.max(80, window.innerHeight - 76 - (window.innerWidth < 640 ? 66 : 81)),
-                0.45
-            );
+            resolveLayoutCollisions();
             // Petita empenta aleatòria perquè xoquin i llisquin com glaçons en escampar-los
             PRODUCTS_DATA.forEach(item => {
                 const body = physicsBodies[item.id];
@@ -1767,9 +1975,22 @@
             startPhysicsLoop();
         });
 
-        window.addEventListener('resize', () => {
-            applyPositionsToDOM();
+        const handleViewportChange = () => {
+            syncViewportMetrics();
+            requestAnimationFrame(() => {
+                applyPositionsToDOM();
+                resolveLayoutCollisions();
+            });
+        };
+
+        window.addEventListener('resize', handleViewportChange);
+        window.addEventListener('orientationchange', () => {
+            setTimeout(handleViewportChange, 120);
         });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', handleViewportChange);
+            window.visualViewport.addEventListener('scroll', handleViewportChange);
+        }
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
@@ -1794,10 +2015,12 @@
             const baseRadius = 1.15;
 
             function resizeCanvas() {
+                syncViewportMetrics();
                 dpr = Math.min(window.devicePixelRatio || 1, 2);
                 const rect = canvas.getBoundingClientRect();
-                width = Math.max(window.innerWidth, Math.ceil(rect.width || window.innerWidth));
-                height = Math.max(window.innerHeight, Math.ceil(rect.height || window.innerHeight));
+                const viewport = getViewportMetrics();
+                width = Math.max(1, Math.ceil(rect.width || viewport.width));
+                height = Math.max(1, Math.ceil(rect.height || viewport.height));
                 canvas.width = Math.floor(width * dpr);
                 canvas.height = Math.floor(height * dpr);
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -1805,6 +2028,9 @@
 
             resizeCanvas();
             window.addEventListener('resize', resizeCanvas);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', resizeCanvas);
+            }
 
             function renderWave(now) {
                 const t = now * 0.0014;
@@ -1864,23 +2090,18 @@
             requestAnimationFrame(renderWave);
         })();
 
-        window.addEventListener('DOMContentLoaded', () => {
-            const probe = document.createElement('div');
-            probe.style.cssText = 'position:fixed;top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px);pointer-events:none;visibility:hidden;';
-            document.body.appendChild(probe);
-            const syncSafeVars = () => {
-                const r = probe.getBoundingClientRect();
-                const root = document.documentElement.style;
-                root.setProperty('--sat', `${Math.max(0, r.top)}px`);
-                root.setProperty('--sab', `${Math.max(0, window.innerHeight - r.bottom)}px`);
-                root.setProperty('--sal', `${Math.max(0, r.left)}px`);
-                root.setProperty('--sar', `${Math.max(0, window.innerWidth - r.right)}px`);
-            };
-            syncSafeVars();
-            window.addEventListener('resize', syncSafeVars);
+        function initializeApp() {
+            syncViewportMetrics();
             renderScatteredItems();
             syncPhysicsFromPositions();
-        });
+            resolveLayoutCollisions();
+        }
+
+        if (document.readyState === 'loading') {
+            window.addEventListener('DOMContentLoaded', initializeApp, { once: true });
+        } else {
+            initializeApp();
+        }
     </script>
 </body>
 </html>
