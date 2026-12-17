@@ -149,6 +149,45 @@
             z-index: 1;
         }
 
+        /* Vora interior refractada per simular gruix de vidre */
+        .item-card-inner::after {
+            content: "";
+            position: absolute;
+            inset: 1px;
+            border-radius: 27px;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.35);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Capa de refracció i reflex superior tipus Liquid Glass */
+        .item-card-inner::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background:
+                radial-gradient(120% 85% at 15% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 255, 255, 0.18) 45%, transparent 72%),
+                linear-gradient(125deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0.22) 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Fade de color des de sota (25% de l'alçada) */
+        .item-card-inner > .color-fade {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 25%;
+            border-radius: 0 0 27px 27px;
+            background: linear-gradient(to top, var(--card-color, transparent), transparent);
+            opacity: 0.28;
+            pointer-events: none;
+            z-index: 1;
+        }
+
         .scattered-item:hover .item-card-inner {
             transform: translateY(-3px);
             background: linear-gradient(
@@ -361,7 +400,7 @@
         <div class="flex items-center gap-3 pointer-events-auto">
             <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#111111]">Nadal XMAS</h1>
             <span id="counterPill" class="ios-glass px-3 py-1 rounded-full text-xs font-bold tracking-tight text-neutral-700">
-                0 / 7
+                0 / 5
             </span>
         </div>
     </header>
@@ -409,7 +448,7 @@
                 <div class="h-5 flex items-center justify-center">
                     <div id="listSheetHeaderTitle" class="sheet-header-title relative z-10 flex items-center justify-center gap-2 pointer-events-none">
                         <h2 class="text-[15px] font-bold tracking-tight text-[#111111]">Nadal XMAS</h2>
-                        <span id="listCounter" class="px-2 py-0.5 rounded-full bg-black/[0.06] text-[11px] font-bold text-neutral-600">0 / 7</span>
+                        <span id="listCounter" class="px-2 py-0.5 rounded-full bg-black/[0.06] text-[11px] font-bold text-neutral-600">0 / 5</span>
                     </div>
                 </div>
                 <div class="sheet-fade"></div>
@@ -419,7 +458,7 @@
             <div id="listScrollContent" class="sheet-scroll-area flex-1 min-h-0 overscroll-contain clean-scroll px-6 pb-10 pt-3">
                 <div class="flex items-center justify-between mb-3.5 px-1">
                     <h3 class="text-2xl font-extrabold tracking-tight text-[#111111]">Nadal XMAS</h3>
-                    <span id="listInlineCounter" class="px-2.5 py-1 rounded-full bg-black/[0.06] text-xs font-bold text-neutral-600">0 / 7</span>
+                    <span id="listInlineCounter" class="px-2.5 py-1 rounded-full bg-black/[0.06] text-xs font-bold text-neutral-600">0 / 5</span>
                 </div>
                 <div id="listContainer" class="flex flex-col gap-2.5"></div>
             </div>
@@ -428,39 +467,38 @@
 
     <script>
         /* ============================================================================
-           DADES DELS 7 REGALS (EDITA AQUÍ PREUS, ESPECIFICACIONS, ICONES I ENLLAÇOS)
+           DADES DELS 5 REGALS (EDITA AQUÍ PREUS, ESPECIFICACIONS, ICONES I ENLLAÇOS)
            ============================================================================ */
         const PRODUCTS_DATA = [
             {
                 id: 'auriculars',
-                title: 'Auriculars',
-                shortTitle: 'Auriculars',
-                badge: 'Àudio · Sense fils',
+                title: 'Redmi Buds 8 Pro',
+                shortTitle: 'Redmi Buds 8 Pro',
+                badge: 'Auriculars TWS · ANC 55dB',
                 accentBg: 'bg-zinc-100',
                 accentText: 'text-zinc-800',
+                cardColor: '#3B82F6',
                 hasPrice: true,
-                price: '129,00 €',
-                priceNote: 'Preu orientatiu · Recerca recomanada 90–160 €',
-                description: 'Auriculars circumaurals sense fils (over-ear) dissenyats per a llargues sessions d’escolta diària amb música, podcasts, vídeos i trucades sense fatiga auditiva ni pressió molesta a les orelles. Busco un equilibri molt sòlid entre cancel·lació activa de soroll (ANC) efectiva per a entorns urbans, transport públic, desplaçaments o espais compartits, un mode transparència natural i net per escoltar l’entorn o mantenir converses ràpides sense treure’ls, una autonomia real elevada amb càrrega ràpida per USB-C i un disseny discret, sobri i resistent. És important que el pes estigui ben repartit, que els coixinets no acumulin calor excessiva ni suin fàcilment, que els controls físics o tàctils responguin bé sense activacions accidentals i que la connexió multipunt funcioni sense retards molestos en canviar entre ordinador, mòbil o tauleta.',
+                price: '69,99 €',
+                priceNote: 'PVP oficial Espanya · Early-bird 59,99 € fins 9/03/2026',
+                description: 'Els Redmi Buds 8 Pro són els nous auriculars True Wireless insignia de Xiaomi (lansats feb/2026). Destauen per la seva cancel·lació activa de soroll (ANC) intel·ligent fins a 55 dB i ampla banda fins a 5 kHz, ajustant-se en temps real (32.000 mostres/s) a l\'entorn i l\'ajust. Inclouen un sistema de drivers coaxials triples (11 mm de titanium + 2 ceràmiques piezoelèctriques) amb dual DAC, certifiés Hi-Res Audio Wireless i compatibles amb LDAC / LHDC 5.0 / MIHC 2.0. Dolby Audio i àudio dimensional amb head-tracking per a una experiència immersiva. 3 micròfons amb IA per trucades clares fins a 12 m/s de vent. Bateria: 8,5 h (ANC off) / 4,5 h (ANC on) als auriculars; 35 h / 16 h amb el estiu. Càrrega ràpida 5 min = 2 h. Bluetooth 5.4, multipunt (2 dispositius), audio sharing, Google Fast Pair, app Xiaomi Earbuds. IP54 (auriculars). Colors: Glacier Blue, Obsidian Black, Cloud White. Preu global ~69,99 € (oferta early-bird 59,99 €).',
                 specs: [
-                    { label: 'Tipus de construcció', value: 'Circumaurals (Over-ear) tancats amb aïllament passiu i actiu' },
-                    { label: 'Cancel·lació activa (ANC)', value: 'ANC híbrida ajustable / adaptativa amb reducció de greus constants i soroll de fons' },
-                    { label: 'Mode ambient', value: 'Mode transparència / conversa ràpida natural sense treure els auriculars' },
-                    { label: 'Autonomia estimada', value: 'Mínim 35–40 hores amb ANC activat; càrrega ràpida per USB-C (i opcionalment suport per àudio USB/cable)' },
-                    { label: 'Connectivitat i còdecs', value: 'Bluetooth 5.3+ amb multipunt (2 dispositius simultanis), bona estabilitat i baixa latència en vídeo' },
-                    { label: 'Microfons i trucades', value: 'Matriu de micròfons amb filtratge de soroll ambiental, vent i trànsit per a veu intel·ligible' },
-                    { label: 'Ergonomia i pes', value: 'Pes contingut (~230–280 g), diadema encoixinada i coixinets tous i recanviables' },
-                    { label: 'Controls i app', value: 'Botons o gestos intuïtius, sense falsos tocs, amb app opcional per a equalització i actualitzacions' },
-                    { label: 'Estètica i materials', value: 'Acabat mat discret (negre, grafit, plata o beix neutre), sense brillantors excessives ni elements fràgils' },
-                    { label: 'Criteris de recerca per a l’agent', value: 'Comparar relació qualitat-preu, durabilitat de frontisses/diadema/coixinets, fiabilitat del multipunt, qualitat de micròfon en exterior i anàlisis tècniques independents recents' },
-                    { label: 'Model / referència exacta', value: 'A completar' },
-                    { label: 'Color preferit', value: 'A completar' },
-                    { label: 'Pressupost màxim', value: 'A completar' },
-                    { label: 'Notes addicionals', value: 'A completar' }
+                    { label: 'Model', value: 'Redmi Buds 8 Pro (M2535E1)' },
+                    { label: 'Cancel·lació activa (ANC)', value: 'Fins a 55 dB profunditat, 5 kHz ampla banda, adaptativa 32.000 mostres/s (Deep Space NC 3.0)' },
+                    { label: 'Drivers', value: 'Coaxial triple: 11 mm dynamic titanium + 2× ceràmic piezoelèctric, dual DAC' },
+                    { label: 'Certificacions d\'àudio', value: 'Hi-Res Audio Wireless, LDAC, LHDC 5.0, MIHC 2.0, Dolby Audio, Dimensional Audio w/ head-tracking' },
+                    { label: 'Micròfons i trucades', value: '3 mics + IA, reducció soroll ambient i vent 12 m/s, 95 dB call noise reduction' },
+                    { label: 'Autonomia', value: 'Auriculars: 8,5 h (ANC off) / 4,5 h (ANC on) · Estiu: 35 h / 16 h · Càrrega ràpida 5 min = 2 h' },
+                    { label: 'Connectivitat', value: 'Bluetooth 5.4, SBC/AAC/LHDC/MIHC/LC3, multipunt 2 dispositius, audio sharing, Google Fast Pair' },
+                    { label: 'App i funcions', value: 'Xiaomi Earbuds app: EQ, controls, ANC adaptatiu, commuting mode, localització' },
+                    { label: 'Disseny i colors', value: 'Glacier Blue (NCVM), Obsidian Black, Cloud White · Estiu amb tira LED nivell bateria' },
+                    { label: 'Resistència', value: 'IP54 (auriculars, no estiu)' },
+                    { label: 'Pes i mides', value: 'Auricular: 5,3 g · Estiu: 36,3 g · 30,6×21,3×24,5 mm / 61,0×48,3×25,2 mm' },
+                    { label: 'Preu i disponibilitat', value: 'PVP 69,99 € (early-bird 59,99 € fins 9/03/2026) · mi.com, Amazon, MediaMarkt, El Corte Inglés' },
                 ],
                 stores: [
-                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
-                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                    { name: 'mi.com / Xiaomi Store', subtitle: 'Compra directa amb garantia oficial', url: 'https://www.mi.com/es/product/redmi-buds-8-pro/', iconHtml: '' },
+                    { name: 'Amazon / MediaMarkt / El Corte Inglés', subtitle: 'Distribuïdors autoritzats amb enviament ràpid', url: 'https://www.amazon.es/s?k=Redmi+Buds+8+Pro', iconHtml: '' }
                 ],
                 svg: `
                 <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(0,0,0,0.18)]" fill="none">
@@ -515,30 +553,29 @@
                 id: 'roba',
                 title: 'Roba',
                 shortTitle: 'Roba',
-                badge: 'Bàsics · Estil net',
+                badge: 'Pressupost 80–120 €',
                 accentBg: 'bg-sky-50',
                 accentText: 'text-sky-700',
+                cardColor: '#EC4899',
                 hasPrice: true,
-                price: '59,95 €',
-                priceNote: 'Pressupost orientatiu · Recerca recomanada 35–85 €',
-                description: 'Peça de roba d’ús quotidià enfocada a aportar calidesa, comoditat i presència neta: una dessuadora de cotó d’alt gramatge sense caputxa o amb caputxa ben estructurada que no quedi flàccida, o bé un jersei de punt suau, càlid i resistent. La prioritat absoluta és la qualitat del teixit (que no faci boles o pilling ràpidament, no perdi l’estructura ni s’encongeixi massa després de rentar-lo, i tingui un tacte agradable tant per dins com per fora), un patró afavoridor de tall regular o relaxed sense ser excessiu i una paleta de colors neutres i sobris fàcils de combinar cada setmana.',
+                price: '80–120 €',
+                priceNote: 'Pressupost total per renovar bàsics d\'armari',
+                description: 'Pressupost de 80–120 € per comprar roba per compte propi, centrat en peces bàsiques, versàtils i de qualitat que conformin un armari càpsula funcional. La idea és prioritzar teixits duraders (cotó gruixut, lana merina, fustes Tencel/Lyocell), talls regular/relaxed que no es donin de si i colors neutres fàcils de combinar (blau marí, gris pedrra, negre, beix, verd oliva). Peces clau: 2–3 camisetes de bon cotó (15–25 € c/u), 1–2 camises Oxford/flanella (25–40 €), 1 jersei de lana merina o cadi (40–70 €), 1 pantaló txino/chaff (30–50 €), 1 jaqueta overshirt o bomber (40–80 €), sabates/clàssics (50–90 €). Comprar en reboses, outlets o marques com Uniqlo, Mango, Massimo Dutti, Levi\'s, Decathlon (Forclaz), कार्यrteixits propis. Evitar fast fashion de baixa durabilitat; buscar costures planes, gramatges alts i opiniones de rentat.',
                 specs: [
-                    { label: 'Tipologia de peça', value: 'Dessuadora de cotó gruixut (amb o sense caputxa) o jersei de punt fi/mitjà ben acabat' },
-                    { label: 'Composició i gramatge', value: 'Predomini de cotó d’alt gramatge (idealment ≥ 350–450 g/m²) i bon tacte interior i exterior' },
-                    { label: 'Tall i caient', value: 'Regular Fit o Relaxed Fit estructurat, amb coll, punys i cintura elàstics ferms que no es donin de si' },
-                    { label: 'Paleta cromàtica', value: 'Gris vigoré/pedra, blau marí profund, negre carbó, cru/beix o verd/terra suau' },
-                    { label: 'Estètica i estampats', value: 'Minimalista i atemporal, sense grans logotips, frases ni gràfics cridaners' },
-                    { label: 'Durabilitat en rentat', value: 'Baixa tendència a encongir-se, tòrcer-se, perdre color o fer pilling intens amb l’ús' },
-                    { label: 'Talla i ajust', value: 'Talla habitual L / XL (revisar taula de mesures exactes d’espatlla, pit, màniga i llargada total)' },
-                    { label: 'Criteris de recerca per a l’agent', value: 'Buscar marques i línies amb bon gramatge real, opinions verificades sobre envelliment del teixit i rentats, guies de tallatge i bona relació qualitat-preu' },
-                    { label: 'Marca preferida', value: 'A completar' },
-                    { label: 'Teixit / composició', value: 'A completar' },
-                    { label: 'Pressupost màxim', value: 'A completar' },
-                    { label: 'Notes addicionals', value: 'A completar' }
+                    { label: 'Pressupost total', value: '80–120 € (flexible segons peces escollides)' },
+                    { label: 'Filosofia', value: 'Armari càpsula: pocs bàsics versàtils, qualitat > quantitat, colors neutres' },
+                    { label: 'Teixits preferits', value: 'Cotó ≥200 g/m², lana merina, Tencel/Lyocell, l\'í, fustes reciclades' },
+                    { label: 'Peces clau (exemple)', value: '2–3 camisetes, 1–2 camises, 1 jersei, 1 pantaló, 1 jaqueta lleugera, accessoris' },
+                    { label: 'Tall i caient', value: 'Regular / Relaxed estructurat, costures planes, coll/punys fermes' },
+                    { label: 'Paleta colors', value: 'Blau marí, gris pedrra/antracita, negre, beix/cru, verd oliva, terracota suau' },
+                    { label: 'Marques rel. qualitat-preu', value: 'Uniqlo (Supima/Airism/Heattech), Mango, Massimo Dutti (reboses), Levi\'s, Decathlon Forclaz/Quechua, COS, Arket' },
+                    { label: 'Durabilitat', value: 'Baix pilling, sense encongiment excessiu, color estable, costures reforçades' },
+                    { label: 'On comprar', value: 'Botigues físiques per tactar teixit + web oficials; outlets (La Roca Village, Viladecans The Style Outlets)' },
+                    { label: 'Estimació cost/peca', value: 'Camiseta 15–25 € · Camisa 25–40 € · Jersei 40–70 € · Pantaló 30–50 € · Jaqueta 40–80 €' },
                 ],
                 stores: [
-                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
-                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                    { name: 'Uniqlo / Mango / Massimo Dutti', subtitle: 'Bàsics de qualitat a bon preu', url: 'https://www.uniqlo.com/es/es/', iconHtml: '' },
+                    { name: 'La Roca Village / Viladecans The Style Outlets', subtitle: 'Outlets amb descomptes 30–60 %', url: 'https://thebicestercollection.com/la-roca-village/en/', iconHtml: '' }
                 ],
                 svg: `
                 <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(2,132,199,0.18)]" fill="none">
@@ -580,30 +617,29 @@
                 id: 'sabates',
                 title: 'Sabates Adidas',
                 shortTitle: 'Sabates Adidas',
-                badge: 'Talla 44 EU',
+                badge: 'La Roca Village · 40–60 €',
                 accentBg: 'bg-neutral-100',
                 accentText: 'text-neutral-800',
+                cardColor: '#EC4899',
                 hasPrice: true,
-                price: '110,00 €',
-                priceNote: 'Talla 44 EU · Recerca centrada en models blancs llisos',
-                description: 'Sabates Adidas de color blanc, netes, llises i de línia senzilla, en talla 44 EU. Busco un disseny clàssic i atemporal que funcioni tant amb roba casual diària com amb conjunts una mica més arreglats, evitant volums excessius tipus chunky, soles exagerades o combinacions de colors cridaneres. És clau verificar disponibilitat real en estoc en talla 44 EU, comoditat de plantilla, flexibilitat i amortiment de la sola per caminar llargues estones, bona subjecció del peu i facilitat per netejar i mantenir l’acabat blanc.',
+                price: '40–60 €',
+                priceNote: 'Pressupost outlet La Roca Village · Talla 44 EU',
+                description: 'Compra de sabates Adidas a La Roca Village (outlet oficial a ~40 min de Barcelona) amb pressupost de 40–60 € i talla 44 EU. L\'outlet Adidas sol oferir descomptes del 30–50 % (fins al 60 % en reboses) sobre PVP. Models clàssics blancs nets que encaixen en el pressupost: Stan Smith (~55–75 € PVP → 30–45 € outlet), Grand Court (~70–85 € → 35–50 €), Advantage (~65–80 € → 35–45 €), Runfalcon / Duramo SL (running casual, ~70–90 € → 40–55 €), Forum Low / Courtblock (~80–100 € → 45–60 €). Consells:anar entre setmana per evitar cues, provar talla 44 (Adidas talla normal/una mica justa → provar 44 2/3 si entre talles), buscar "white/white" o "cloud white/core white" sense pegats de color, revisar sola (granulada per agarre), plantilla OrthoLite si possible. Horari: 10–21 h. Com arribar: Rodalies R2 fins La Roca del Vallès + bus lanzadera (10 min) o cotxe AP-7 sortida 12.',
                 specs: [
-                    { label: 'Marca i línia', value: 'Adidas Originals / clàssics blancs (ex. Stan Smith, Grand Court, Advantage, Samba/Campus discrets o similars)' },
-                    { label: 'Talla requerida', value: '44 EU (verificar equivalència UK/US, amplada i si el model talla just, gran o normal)' },
-                    { label: 'Color principal', value: 'Blanc llis uniforme (blanc pur o blanc trencat net, sense pegats de colors vius)' },
-                    { label: 'Disseny i perfil', value: 'Senzill, net i discret, sense colors contrastats cridaners ni sola massa gruixuda' },
-                    { label: 'Material i sola', value: 'Acabat fàcil de netejar (pell, sintètic llis o combinació resistent) amb sola còmoda per a caminar hores' },
-                    { label: 'Comoditat i ús diari', value: 'Bona subjecció del taló, plantilla confortable i sense fregaments inicials agressius' },
-                    { label: 'Versatilitat d’ús', value: 'Apte per a caminar, desplaçaments urbans i combinar amb texans, xinos o pantalons foscos' },
-                    { label: 'Criteris de recerca per a l’agent', value: 'Localitzar variants 100% blanques amb estoc real en talla 44 EU, comparar preus i despeses d’enviament/devolució entre botigues i revisar guies de talla i opinions de comoditat' },
-                    { label: 'Model exacte desitjat', value: 'A completar' },
-                    { label: 'Tipus de sola / acabat', value: 'A completar' },
-                    { label: 'Pressupost màxim', value: 'A completar' },
-                    { label: 'Notes addicionals', value: 'A completar' }
+                    { label: 'Lloc de compra', value: 'La Roca Village (Adidas Outlet) — La Roca del Vallès, Barcelona' },
+                    { label: 'Pressupost', value: '40–60 € (preu outlet amb descompte 30–50 % sobre PVP)' },
+                    { label: 'Talla objectiu', value: '44 EU (provar 44 2/3 si entre talles; Adidas talla normal/una mica justa)' },
+                    { label: 'Color', value: 'Blanc net: "White/White", "Cloud White/Core White", sense pegats de color vius' },
+                    { label: 'Models objectiu (< 60 € outlet)', value: 'Stan Smith, Grand Court, Advantage, Runfalcon, Duramo SL, Forum Low, Courtblock' },
+                    { label: 'PVP originals aproximats', value: 'Stan Smith 55–75 € · Grand Court 70–85 € · Advantage 65–80 € · Runfalcon 70–90 €' },
+                    { label: 'Característiques desitjades', value: 'Sola granulada agarre, plantilla OrthoLite/amortiguada, upper pell/sintètic net, facile neteja' },
+                    { label: 'Horari i acces', value: '10:00–21:00 · Rodalies R2 + bus lanzadera (10 min) o cotxe AP-7 sortida 12' },
+                    { label: 'Consells compra', value: 'Anar entre setmana, provar amb calcetí fina, revisar stock 44/44.5, preguntar per talla 44.5 si no hi ha 44' },
+                    { label: 'Altres outlets propers', value: 'Viladecans The Style Outlets (Adidas, Nike, Puma, New Balance, Under Armour)' },
                 ],
                 stores: [
-                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
-                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                    { name: 'Adidas Outlet – La Roca Village', subtitle: 'Outlet oficial amb stock talla 44', url: 'https://thebicestercollection.com/la-roca-village/en/brands/adidas/', iconHtml: '' },
+                    { name: 'Viladecans The Style Outlets', subtitle: 'Alternativa propera amb Adidas/Nike/Puma', url: 'https://www.thestyledoutlets.com/viladecans/en/', iconHtml: '' }
                 ],
                 svg: `
                 <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(0,0,0,0.16)]" fill="none">
@@ -647,162 +683,34 @@
                 </svg>`
             },
             {
-                id: 'funda',
-                title: 'Funda silicona',
-                shortTitle: 'Funda silicona',
-                badge: 'Compra presencial',
-                accentBg: 'bg-amber-50',
-                accentText: 'text-amber-700',
-                hasPrice: true,
-                price: '15,00 €',
-                priceNote: 'Compra presencial · Molt fina i blanca',
-                description: 'Funda de silicona blanca i molt fina per a mòbil, amb un requisit clau i innegociable: fer la compra de manera presencial en botiga física. Poder tocar-la, flexionar-la i provar-la en mà és essencial per assegurar que sigui realment prima (que no afegeixi volum innecessari ni canviï l’ergonomia original del telèfon), que tingui un tacte suau però segur que no rellisqui massa, que no es tacabilitat excessiva ni es torni groguenca fàcilment, que protegeixi el mòdul de càmeres i que els botons responguin amb claredat.',
-                specs: [
-                    { label: 'Modalitat de compra', value: 'Presencial en botiga física (imprescindible tocar, veure i comprovar gruix en mà)' },
-                    { label: 'Color i acabat', value: 'Blanc llis, sense motius estampats, textos ni elements decoratius afegits' },
-                    { label: 'Gruix objectiu', value: 'Molt fina (perfil slim / ultra-thin, mínim volum i pes afegit)' },
-                    { label: 'Material i interior', value: 'Silicona suau amb bona adherència i folre interior protector per no ratllar el mòbil' },
-                    { label: 'Protecció i accessibilitat', value: 'Vora lleugerament elevada a la càmera i retalls o botons precisos i còmodes de prémer' },
-                    { label: 'Manteniment del color blanc', value: 'Revisar resistència a taques de mans, tinta o pols i facilitat de neteja' },
-                    { label: 'Establiments candidats', value: 'Botigues físiques d’electrònica, telefonia o grans magatzems propers amb estoc visible' },
-                    { label: 'Criteris de recerca per a l’agent', value: 'Identificar models o línies de fundes blanques molt fines disponibles en botigues físiques de la zona, comparatives de gruix i una llista de comprovació ràpida per avaluar-les a la botiga' },
-                    { label: 'Model de mòbil exacte', value: 'A completar' },
-                    { label: 'Botiga física concreta', value: 'A completar' },
-                    { label: 'Pressupost màxim', value: 'A completar' },
-                    { label: 'Notes addicionals', value: 'A completar' }
-                ],
-                stores: [
-                    { name: 'Botiga Física 1', subtitle: 'Ubicació / Referència', url: '#', iconHtml: '' },
-                    { name: 'Botiga Física 2', subtitle: 'Ubicació / Referència', url: '#', iconHtml: '' }
-                ],
-                svg: `
-                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(0,0,0,0.15)]" fill="none">
-                    <defs>
-                        <linearGradient id="caseShell" x1="40" y1="18" x2="100" y2="122" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#FFFFFF"/>
-                            <stop offset="60%" stop-color="#F8FAFC"/>
-                            <stop offset="100%" stop-color="#E2E8F0"/>
-                        </linearGradient>
-                        <linearGradient id="caseRim" x1="42" y1="20" x2="98" y2="120" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#CBD5E1"/>
-                            <stop offset="100%" stop-color="#94A3B8"/>
-                        </linearGradient>
-                    </defs>
-                    <ellipse cx="72" cy="124" rx="31" ry="6" fill="#000" fill-opacity="0.11"/>
-                    <g transform="rotate(-7 70 70)">
-                        <!-- Gruix lateral 3D -->
-                        <rect x="46" y="20" width="52" height="100" rx="15" fill="url(#caseRim)"/>
-                        <!-- Cara posterior blanca -->
-                        <rect x="43" y="18" width="52" height="100" rx="15" fill="url(#caseShell)" stroke="#E2E8F0" stroke-width="1.5"/>
-                        <!-- Botó lateral -->
-                        <rect x="95" y="46" width="2" height="14" rx="1" fill="#CBD5E1"/>
-                        <!-- Mòdul de càmeres amb relleu -->
-                        <rect x="49" y="24" width="23" height="25" rx="7.5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.3"/>
-                        <circle cx="55.5" cy="30.5" r="3.8" fill="#1E293B" stroke="#94A3B8" stroke-width="1"/>
-                        <circle cx="55.5" cy="42" r="3.8" fill="#1E293B" stroke="#94A3B8" stroke-width="1"/>
-                        <circle cx="65.5" cy="36.2" r="3.8" fill="#1E293B" stroke="#94A3B8" stroke-width="1"/>
-                        <circle cx="55.5" cy="30.5" r="1.2" fill="#38BDF8" fill-opacity="0.7"/>
-                        <circle cx="55.5" cy="42" r="1.2" fill="#38BDF8" fill-opacity="0.7"/>
-                        <circle cx="65.5" cy="36.2" r="1.2" fill="#38BDF8" fill-opacity="0.7"/>
-                        <!-- Anell interior subtil -->
-                        <circle cx="69" cy="74" r="12" stroke="#E2E8F0" stroke-width="2" stroke-dasharray="16 4"/>
-                        <rect x="67.5" y="89" width="3" height="8" rx="1.5" fill="#E2E8F0"/>
-                    </g>
-                </svg>`
-            },
-            {
-                id: 'jamonero',
-                title: 'Jamonero',
-                shortTitle: 'Jamonero',
-                badge: 'Cuina · Fusta i acer',
-                accentBg: 'bg-orange-50',
-                accentText: 'text-orange-800',
-                hasPrice: true,
-                price: '65,00 €',
-                priceNote: 'Preu orientatiu · Estabilitat i gir 360°',
-                description: 'Suport jamonero estable, segur i ben construït per a tallar pernil còmodament a casa sense riscos ni incomoditats. El punt més important és l’estabilitat real durant el tall (base ampla amb pes suficient i peus antilliscants perquè no rellisqui ni es balancegi sobre el taulell o la taula), un sistema de subjecció ferm que fixi bé la peça sense joc i un capçal o casquet giratori que permeti canviar la posició del pernil amb facilitat quan calgui tallar altres zones. També convé que els materials resisteixin l’ús continuat, es netegin bé i es puguin desar còmodament.',
-                specs: [
-                    { label: 'Estabilitat i base', value: 'Base ampla, pesada i ferma (fusta massissa, composite d’alta densitat o similar) amb peus antilliscants' },
-                    { label: 'Sistema de fixació', value: 'Casquet giratori (idealment 360°) + ancoratge inferior robust i fàcil d’ajustar' },
-                    { label: 'Seguretat en el tall', value: 'Estructura rígida sense flexions, holgures ni balanceigs en fer força amb el ganivet' },
-                    { label: 'Compatibilitat', value: 'Adaptable a diferents mides i formes de pernil i espatlla' },
-                    { label: 'Materials i ferreteria', value: 'Ferreria metàl·lica resistent i ben acabada per evitar rovell o desgast prematur' },
-                    { label: 'Higiene i emmagatzematge', value: 'Superfícies llises o tractades fàcils de netejar, mantenir i guardar un cop acabada la peça' },
-                    { label: 'Criteris de recerca per a l’agent', value: 'Comparar models per estabilitat real de la base, qualitat del casquet/ferreteria, seguretat d’ancoratge, valoracions verificades d’usuaris i rang de preu' },
-                    { label: 'Material de la base', value: 'A completar' },
-                    { label: 'Tipus de gir / ancoratge', value: 'A completar' },
-                    { label: 'Pressupost màxim', value: 'A completar' },
-                    { label: 'Notes addicionals', value: 'A completar' }
-                ],
-                stores: [
-                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
-                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
-                ],
-                svg: `
-                <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(120,53,15,0.2)]" fill="none">
-                    <defs>
-                        <linearGradient id="woodTop" x1="18" y1="88" x2="122" y2="98" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#FBBF24"/>
-                            <stop offset="100%" stop-color="#D97706"/>
-                        </linearGradient>
-                        <linearGradient id="woodFront" x1="18" y1="98" x2="110" y2="110" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#B45309"/>
-                            <stop offset="100%" stop-color="#78350F"/>
-                        </linearGradient>
-                        <linearGradient id="hamMeat" x1="34" y1="45" x2="108" y2="85" gradientUnits="userSpaceOnUse">
-                            <stop offset="0%" stop-color="#B91C1C"/>
-                            <stop offset="50%" stop-color="#7F1D1D"/>
-                            <stop offset="100%" stop-color="#450A0A"/>
-                        </linearGradient>
-                    </defs>
-                    <ellipse cx="70" cy="117" rx="54" ry="7" fill="#000" fill-opacity="0.13"/>
-                    <!-- Base de fusta isomètrica 3D -->
-                    <path d="M16 98 L34 86 L124 86 L108 98 Z" fill="url(#woodTop)"/>
-                    <rect x="16" y="98" width="92" height="10" rx="2.5" fill="url(#woodFront)"/>
-                    <path d="M108 98 L124 86 L124 96 L108 108 Z" fill="#5C280B"/>
-                    <!-- Peus de goma -->
-                    <rect x="20" y="108" width="8" height="3" rx="1.5" fill="#18181B"/>
-                    <rect x="96" y="108" width="8" height="3" rx="1.5" fill="#18181B"/>
-                    <!-- Braç metàl·lic i suport inferior -->
-                    <path d="M35 93 L46 42" stroke="#E4E4E7" stroke-width="5.5" stroke-linecap="round"/>
-                    <path d="M35 93 L46 42" stroke="#71717A" stroke-width="1.5" stroke-linecap="round"/>
-                    <path d="M98 93 L98 75" stroke="#D4D4D8" stroke-width="5" stroke-linecap="round"/>
-                    <!-- Pernil ibèric amb tall net -->
-                    <path d="M33 49 C48 42, 90 50, 110 66 C115 70, 110 83, 97 83 C73 83, 45 68, 33 49 Z" fill="url(#hamMeat)"/>
-                    <path d="M55 52 C72 54, 89 61, 100 70 C89 75, 72 70, 55 59 Z" fill="#FECACA"/>
-                    <path d="M62 55 C75 57, 87 62, 95 68" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.65" stroke-linecap="round"/>
-                    <!-- Casquet giratori i peülla -->
-                    <circle cx="44" cy="52" r="4.5" fill="#A1A1AA" stroke="#52525B" stroke-width="1.2"/>
-                    <path d="M33 49 L21 43 C19 42 20 38 24 39 L36 45 Z" fill="#18181B"/>
-                </svg>`
-            },
-            {
                 id: 'gtavi',
-                title: 'GTA VI: Ultimate',
-                shortTitle: 'GTA VI: Ultimate',
-                badge: 'PS5 · Edició Col·leccionista',
+                title: 'GTA VI: Ultimate Edition',
+                shortTitle: 'GTA VI Ultimate',
+                badge: 'Xbox Series X|S · Digital',
                 accentBg: 'bg-fuchsia-50',
                 accentText: 'text-fuchsia-700',
+                cardColor: '#3B82F6',
                 hasPrice: true,
-                price: '109,99 €',
-                priceNote: 'PS5 · Edició Ultimate / Col·leccionista',
-                description: 'Grand Theft Auto VI: Ultimate Edition per a PlayStation 5. Busco la versió més completa disponible per a PS5, preferiblement en edició física especial o col·leccionista si existeix en aquest format, revisant amb precisió què inclou cada edició oficial anunciada (joc base, accés anticipat o contingut addicional, bonificacions o objectes físics/steelbook si n’hi ha) i quines botigues ofereixen reserva o disponibilitat fiable, evitant informació no confirmada o revendes inflades sense garanties.',
+                price: '99,99 €',
+                priceNote: 'PVP digital Microsoft Store / Xbox.com · Release 19/11/2026',
+                description: 'Grand Theft Auto VI: Ultimate Edition per a Xbox Series X|S (versió 100 % digital, sense disc físic). Llançament global 19 de novembre 2026 (preload des del 12/11). La Ultimate Edition (99,99 €) inclou el joc base + paquet Ultimate amb contingut exclusiu: vehicles especials (ex. 1955 Vapid Stanier Vintage), armes variants, roba/outfits, tallers de personalització, comerços i serveis cosmètics no accessibles a l\'Edició Estàndard (79,99 €). Si ja tens l\'Estàndard, l\'Upgrade Ultimate costa 19,99 €. El Vintage Vice City Pack (abans bonus de reserva) ara es ven per 4,99 €. Optimitzat Xbox Series X|S: 4K/60 fps, Ray Tracing, HDR10, Dolby Atmos, DTS:X, Spatial Sound. Nomes digital: compra a Microsoft Store / xbox.com / Xbox app. Rockstar no ha anunciat versió PC. Pegi 18 / ESRB Mature 17+.',
                 specs: [
-                    { label: 'Títol', value: 'Grand Theft Auto VI (GTA VI) — Edició Ultimate / màxima edició disponible' },
-                    { label: 'Plataforma', value: 'PlayStation 5 (PS5 — comprovar compatibilitat amb lector de disc si és física)' },
-                    { label: 'Format desitjat', value: 'Edició física / especial si està disponible (o detall clar de les edicions oficials confirmades)' },
-                    { label: 'Contingut inclòs', value: 'Verificar exactament què conté la Ultimate Edition (joc base, extres digitals/físics, bonificacions)' },
-                    { label: 'Disponibilitat i reserva', value: 'Comprovar estat oficial de llançament, preus recomanats, estoc real i condicions de reserva/enviament' },
-                    { label: 'Fiabilitat de compra', value: 'Prioritzar distribuïdors oficials i botigues reconegudes amb política clara de cancel·lació o devolució' },
-                    { label: 'Criteris de recerca per a l’agent', value: 'Verificar detalls oficials de les edicions de GTA VI per a PS5, contingut exacte, dates/estat de disponibilitat, preus i botigues fiables' },
-                    { label: 'Edició exacta desitjada', value: 'A completar' },
-                    { label: 'Format (físic / digital)', value: 'A completar' },
-                    { label: 'Pressupost màxim', value: 'A completar' },
-                    { label: 'Notes addicionals', value: 'A completar' }
+                    { label: 'Títol', value: 'Grand Theft Auto VI: Ultimate Edition' },
+                    { label: 'Plataforma', value: 'Xbox Series X|S (optimitzat) · També jugable a Xbox One via cloud' },
+                    { label: 'Format', value: '100 % Digital (codi / compra directa Microsoft Store) — Sense versió física amb disc' },
+                    { label: 'Data de llançament', value: '19 novembre 2026 (preload des del 12 novembre)' },
+                    { label: 'Preu Ultimate Edition', value: '99,99 € (Microsoft Store / xbox.com / Xbox app)' },
+                    { label: 'Preu Standard Edition', value: '79,99 € (digital o codi en caixa física)' },
+                    { label: 'Upgrade Standard → Ultimate', value: '19,99 € (complement digital)' },
+                    { label: 'Contingut Ultimate exclusiu', value: 'Vehicles especials, armes variants, outfits, tallers/comerços cosmètics, missions/activitats addicionals' },
+                    { label: 'Vintage Vice City Pack', value: '4,99 € (vehicle clàssic, garage, outfits, weapon pattern)' },
+                    { label: 'Motor i tècnic', value: 'RAGE engine · 4K/60 fps (Series X) · Ray Tracing · HDR10 · Dolby Atmos / DTS:X / Spatial Sound' },
+                    { label: 'Classificació', value: 'PEGI 18 / ESRB Mature 17+ · Violència, llenguatge, contingut sexual, drogues' },
+                    { label: 'On comprar', value: 'Microsoft Store (web / consola / app Xbox) · xbox.com/games/store/grand-theft-auto-vi-ultimate-edition' },
                 ],
                 stores: [
-                    { name: 'Botiga 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
-                    { name: 'Botiga 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                    { name: 'Microsoft Store / Xbox.com', subtitle: 'Compra digital oficial amb preload automàtic', url: 'https://www.xbox.com/en-US/games/store/grand-theft-auto-vi-ultimate-edition/9pn8dw2wtff8', iconHtml: '' },
+                    { name: 'Xbox App (mòbil/PC)', subtitle: 'Compra des de l\'app i instal·la remotament', url: 'https://apps.microsoft.com/detail/9nblggh4q4xw', iconHtml: '' }
                 ],
                 svg: `
                 <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_24px_rgba(192,38,211,0.24)]" fill="none">
@@ -819,19 +727,19 @@
                     </defs>
                     <ellipse cx="72" cy="124" rx="35" ry="6" fill="#000" fill-opacity="0.15"/>
                     <g transform="rotate(4 70 70)">
-                        <!-- Llom de la caixa PS5 -->
-                        <rect x="41" y="20" width="58" height="98" rx="7" fill="#1E3A8A"/>
+                        <!-- Llom de la caixa Xbox -->
+                        <rect x="41" y="20" width="58" height="98" rx="7" fill="#0B5C00"/>
                         <!-- Caràtula principal -->
                         <rect x="45" y="20" width="57" height="98" rx="6" fill="url(#viceSunset)"/>
-                        <!-- Franja superior blanca PS5 -->
-                        <path d="M45 26 C45 22.6 47.6 20 51 20 L96 20 C99.4 20 102 22.6 102 26 L102 32 L45 32 Z" fill="#FFFFFF"/>
-                        <rect x="63" y="24" width="21" height="4" rx="2" fill="#1D4ED8"/>
+                        <!-- Franja superior verda Xbox -->
+                        <path d="M45 26 C45 22.6 47.6 20 51 20 L96 20 C99.4 20 102 22.6 102 26 L102 32 L45 32 Z" fill="#10B981"/>
+                        <rect x="63" y="24" width="21" height="4" rx="2" fill="#059669"/>
                         <!-- Sol de Vice City i siluetes de palmeres -->
                         <circle cx="74" cy="64" r="18" fill="url(#viceSun)"/>
                         <path d="M50 86 Q62 76 74 86 Q86 76 98 86 L98 94 L50 94 Z" fill="#311042" fill-opacity="0.55"/>
                         <!-- Lletres VI -->
                         <text x="74" y="76" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="27" letter-spacing="-1">VI</text>
-                        <!-- Etiqueta daurada Ultimate Edition -->
+                        <!-- Etiqueta Ultimate Edition -->
                         <rect x="52" y="96" width="43" height="11" rx="5.5" fill="#09090B" fill-opacity="0.78" stroke="#FDE047" stroke-width="0.8"/>
                         <text x="73.5" y="103.5" text-anchor="middle" fill="#FDE047" font-family="Inter, sans-serif" font-weight="800" font-size="6.2" letter-spacing="0.7">ULTIMATE</text>
                     </g>
@@ -841,29 +749,30 @@
                 id: 'gat',
                 title: 'Gat',
                 shortTitle: 'Gat',
-                badge: 'Companyia · Casa pare',
+                badge: 'Adopció Gràcia · Companyia',
                 accentBg: 'bg-emerald-50',
                 accentText: 'text-emerald-700',
+                cardColor: '#3B82F6',
                 hasPrice: false,
                 customActionTitle: 'Adopció responsable · Casa pare',
                 customActionSubtitle: 'Un nou company per a casa',
-                description: 'Incorporar un gat a casa del pare mitjançant adopció responsable en una protectora, refugi o associació de confiança. Més enllà de l’animal en si, és un projecte de convivència, compromís i benestar a llarg termini: cal tenir molt en compte el caràcter i l’edat del gat perquè encaixi bé amb la llar, el nivell d’activitat i la rutina del pare, els tràmits, visites i condicions d’adopció de les protectores properes, i la preparació completa de l’espai i l’equipament bàsic abans de la seva arribada.',
+                description: 'Adoptar un gat a casa del pare (zona Gràcia / Horta-Guinardó, Barcelona) mitjançant **Gats de Gràcia** (associació sense ànim de lucre, registrada 2013, 50259 Registre Entitats Catalunya). Gestionen ~400 gats en 75 colònies (mètode CER: Captura-Esterilització-Retorn), refugi propi i cases d\'acollida. El procés: 1) Contacte (info@gatsdegracia.cat / 639 74 20 23 / Instagram @gatsdegracia), 2) Qüestionari + entrevista/visita prèvia per valorar compatibilitat (caràcter, edat, rutina, altres animals), 3) Visites al refugi/casa d\'acollida per conèixer el gat, 4) Contracte d\'adopció + xip, vacunes, desparasitació, test leucèmia/immunodeficiència, esterilització (obligatòria >6 mesos), 5) Seguiment post-adopció i ajuda adaptació (terapèuta felina col·laboradora Rosa Aguilera). Cost adopció = donatiu per cobrir despeses vetes (no lucre). Avantatges ciència: ronroneig (25–50 Hz) redueix estrès/ansietat, pressió arterial, soletat; companyia i rutina milloren salut mental i cardiovascular; per persones grans: motiu de cura, activitat, sentit de propòsit. Preparació llar: sorral, aigua fresca, rascador, llit, joguines, seguretat finestres/balcons (malla).',
                 specs: [
-                    { label: 'Llar de destí', value: 'Casa del pare (avaluar entorn, tranquil·litat, horaris i disponibilitat diària)' },
-                    { label: 'Via d’accés', value: 'Adopció responsable a través de protectores, refugis o entitats protectores locals' },
-                    { label: 'Perfil de caràcter i edat', value: 'Caràcter afí a la convivència a casa (tranquil, afectuós o adaptat a la rutina i l’espai)' },
-                    { label: 'Estat sanitari habitual', value: 'Informar-se sobre identificació amb xip, vacunes al dia, desparasitació, tests i esterilització segons edat' },
-                    { label: 'Requisits d’adopció', value: 'Qüestionari, entrevista o visita prèvia, contracte d’adopció i possibles quotes per cobrir despeses veterinàries' },
-                    { label: 'Preparació de la llar', value: 'Sorral adequat i neteja diària, alimentació i aigua fresca, rascador, llit/refugi, joguines i seguretat a finestres/balcons' },
-                    { label: 'Criteris de recerca per a l’agent', value: 'Recopilar protectores d’animals properes a la zona, requisits i passos d’adopció, checklist de benestar inicial, pressupost mensual orientatiu i guies d’adaptació del gat a casa' },
-                    { label: 'Edat aproximada desitjada', value: 'A completar' },
-                    { label: 'Caràcter / temperament', value: 'A completar' },
-                    { label: 'Zona / protectora de referència', value: 'A completar' },
-                    { label: 'Notes addicionals', value: 'A completar' }
+                    { label: 'Entitat referent', value: 'Gats de Gràcia (associació, 2013) · Gràcia / Horta-Guinardó, BCN' },
+                    { label: 'Contacte', value: 'info@gatsdegracia.cat · 639 74 20 23 · @gatsdegracia (Instagram) · www.gatsdegracia.cat' },
+                    { label: 'Mètode', value: 'CER (Captura-Esterilització-Retorn) + adopció responsable amb contracte i seguiment' },
+                    { label: 'Gats gestionats', value: '~400 gats en 75 colònies + refugi + cases d\'acollida' },
+                    { label: 'Estat sanitari inclòs', value: 'Xip, vacunes, desparasitació, test FeLV/FIV, esterilització (>6 mesos)' },
+                    { label: 'Procés adopció', value: 'Qüestionari → Entrevista/visita → Coneixement al refugi → Contracte → Seguiment' },
+                    { label: 'Cost', value: 'Donatiu per cobrir despeses vetes (no lucre) · Sense preu de compra' },
+                    { label: 'Beneficis salut (ciència)', value: 'Ronroneig 25–50 Hz: ↓estrès, ↓pressió arterial, ↓soletat · Companyia: ↑salut mental, ↑cardiovascular, rutina' },
+                    { label: 'Perfil idoni per al pare', value: 'Tranquil·l, afectuós, adult/jove (no catxó si movilitat reduïda), compatible amb rutina diària' },
+                    { label: 'Preparació llar', value: 'Sorral gran, aigua font, rascador vertical/horitzontal, llit/refugi, joguines, malla finestres' },
+                    { label: 'Altres entitats zona', value: 'Espai de Gats (catcafè adopció, Eixample), El Jardinet dels Gats, Protectores BCN' },
                 ],
                 stores: [
-                    { name: 'Protectora / Refugi 1', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' },
-                    { name: 'Protectora / Refugi 2', subtitle: 'Enganxa aquí l’enllaç', url: '#', iconHtml: '' }
+                    { name: 'Gats de Gràcia', subtitle: 'Associació principal zona Gràcia/Horta', url: 'https://www.gatsdegracia.cat/', iconHtml: '' },
+                    { name: 'Espai de Gats (Catcafè Adopció)', subtitle: 'Visita i adopció amb acompanyament', url: 'https://www.espaidegats.com/adopta', iconHtml: '' }
                 ],
                 svg: `
                 <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-[0_16px_22px_rgba(0,0,0,0.16)]" fill="none">
@@ -1406,9 +1315,11 @@
                 el.id = `item-${item.id}`;
                 el.className = `scattered-item ${isBought ? 'is-bought' : ''}`;
                 el.style.width = `${cardW}px`;
+                el.style.setProperty('--card-color', item.cardColor);
 
                 el.innerHTML = `
                     <div class="item-card-inner p-3 sm:p-4 flex flex-col items-center text-center relative">
+                        <div class="color-fade"></div>
                         ${isBought ? `
                             <div class="absolute top-2.5 right-2.5 w-6 h-6 rounded-full bg-[#111111] text-white flex items-center justify-center shadow-sm">
                                 <i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>
